@@ -58,6 +58,8 @@ export function getConfig() {
     webPort: Number(process.env.PORT || process.env.WEB_PORT || 4273),
     miyousheAuthorUid: process.env.MIYOUSHE_AUTHOR_UID || '291136257',
     miyousheAuthorName: process.env.MIYOUSHE_AUTHOR_NAME || '攻略组崩崩泥头车',
+    miyousheTrashUid: process.env.MIYOUSHE_TRASH_UID || '76011512',
+    miyousheTrashName: process.env.MIYOUSHE_TRASH_NAME || '旗鱼Rkmydca',
     guildDataDir,
     botAdapter: (process.env.BOT_ADAPTER || 'cli').toLowerCase(),
     botPrefix: process.env.BOT_PREFIX ?? '',

@@ -1,23 +1,32 @@
-# 社团配置目录说明（`guild-data`）
+# 社团自定义配置（`guild-data`）
 
-将本目录复制为 `guild-data`（或将社团自己的私有仓库克隆到 `guild-data`）即可启用社团自定义内容：
+将本目录复制为 `guild-data`（或将社团自己的私有仓库克隆到 `guild-data`），即可配置社团专属指令或覆盖默认攻略图：
 
 ```bash
 cp -R guild-data.example guild-data
 ```
 
-也可在 `.env` 中通过 `GUILD_DATA_DIR` 指定其他路径。
+## 两种配置方式
 
-## 文件结构
+1. **直接放图片（无需改 JSON）**
+   把图片放入 `guild-data/images/`，**文件名就是触发指令**：
+   - `guild-data/images/团战作业.png` → 群内发 `团战作业` 直接发送该图
+   - `guild-data/images/垃圾屋.png` → 群内发 `垃圾屋` 优先发送本团内部图（覆盖默认社区图）
+   - `guild-data/images/水瓶配装.png` → 群内发 `水瓶配装` 优先发送本团配装图
 
-| 文件 / 目录 | 说明 |
-|---|---|
-| `guild.json` | 社团名称、简介、招新文案、海报默认署名与看板娘配置 |
-| `rules.md` | 团规正文（对应指令 `团规`） |
-| `war-assignments/*.json` | 团战作业，`current.json` 为当期默认（对应指令 `团战作业`、`作业 1`） |
-| `builds/*.json` 或 `builds/*.png` | 社团配装表或配装图（如 `水瓶.png`），优先于默认公共配装 |
-| `qa.json` | 群内自定义问答，优先于公共 `data/faq.json` |
-| `aliases.json` | 装备简称补充，同名条目优先于公共别名表 |
-| `assets/` | 社团自用图片素材 |
+2. **配置 `commands.json`（支持多触发词或纯文字回复）**
+   ```json
+   [
+     {
+       "triggers": ["团规", "社团规则"],
+       "text": "团战期间请按公告出刀，有事提前请假。"
+     },
+     {
+       "triggers": ["垃圾屋", "共鸣屋"],
+       "image": "images/垃圾屋.png"
+     }
+   ]
+   ```
+   若某条指令不希望出现在 `群指令` 列表中，可加上 `"hidden": true`。
 
-修改文件后自动按文件时间戳刷新，也可由管理员在群内发送 `重载攻略` 立即重载。
+`aliases.json` 可补充装备外号（供 `查询装备<名称>` 检索使用）。文件修改后自动生效，也可由管理员在群内发送 `刷新攻略` 立即重载。

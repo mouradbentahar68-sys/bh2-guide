@@ -14,6 +14,9 @@ const STARS = ['白羊', '金牛', '双子', '巨蟹', '狮子', '处女', '天�
 const cfg = getConfig();
 const AUTHOR_UID = cfg.miyousheAuthorUid;
 const AUTHOR_NAME = cfg.miyousheAuthorName;
+const TRASH_UID = cfg.miyousheTrashUid;
+const TRASH_NAME = cfg.miyousheTrashName;
+const ALLOWED_UIDS = new Set([AUTHOR_UID, TRASH_UID].filter(Boolean));
 const API = 'https://bbs-api.miyoushe.com';
 const IMG_HOST = 'upload-bbs.miyoushe.com';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://www.miyoushe.com/' };
@@ -71,7 +74,7 @@ function summary(entry) {
   };
 }
 
-function buildList(entries) {
+function buildList(entries, trashEntry = null) {
   const posts = entries
     .filter(e => String(e.post.uid) === AUTHOR_UID)
     .sort((a, b) => b.post.created_at - a.post.created_at);
@@ -82,6 +85,9 @@ function buildList(entries) {
   for (const cat of LATEST_ONLY) {
     const hit = posts.find(e => cat.re.test(e.post.subject) && (!cat.recent || e.post.created_at >= since));
     if (hit) sections.push({ key: cat.key, label: cat.label, posts: [summary(hit)] });
+  }
+  if (trashEntry) {
+    sections.push({ key: 'trash', label: '垃圾屋推荐表', posts: [summary(trashEntry)] });
   }
   const reviews = posts.filter(e => REVIEW_RE.test(e.post.subject) && e.post.created_at >= since);
   if (reviews.length) sections.push({ key: 'review', label: '装备测评', posts: reviews.map(summary) });
@@ -115,7 +121,19 @@ export async function getGuideList(force = false) {
         console.error('guides search:', err.message);
       }
     }
-    listMem = buildList(entries);
+    let trashEntry = null;
+    if (TRASH_UID) {
+      try {
+        const trashData = await getJson(`${API}/post/wapi/userPost?uid=${TRASH_UID}&size=20`);
+        const trashPosts = (trashData.list || [])
+          .filter(e => String(e.post.uid) === TRASH_UID && /垃圾屋.*(?:推荐|兑换)/.test(e.post.subject))
+          .sort((a, b) => b.post.created_at - a.post.created_at);
+        trashEntry = trashPosts[0] || null;
+      } catch (err) {
+        console.error('guides trash:', err.message);
+      }
+    }
+    listMem = buildList(entries, trashEntry);
     await writeCache(file, listMem);
     return listMem;
   } catch (err) {
@@ -133,7 +151,8 @@ export async function getGuidePost(id, force = false) {
   try {
     const data = await getJson(`${API}/post/wapi/getPostFull?post_id=${id}`);
     const p = data.post.post;
-    if (String(p.uid) !== AUTHOR_UID) throw Object.assign(new Error('not allowed'), { status: 404 });
+    if (!ALLOWED_UIDS.has(String(p.uid))) throw Object.assign(new Error('not allowed'), { status: 404 });
+    const postAuthor = String(p.uid) === TRASH_UID ? (data.post.user?.nickname || TRASH_NAME) : AUTHOR_NAME;
     let ops = [];
     try {
       ops = JSON.parse(p.structured_content || '[]');
@@ -144,7 +163,7 @@ export async function getGuidePost(id, force = false) {
       title: p.subject,
       date: p.created_at * 1000,
       url: `https://www.miyoushe.com/bh2/article/${p.post_id}`,
-      author: AUTHOR_NAME,
+      author: postAuthor,
       ops,
       images: p.images || [],
     };

@@ -1,11 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  loadEquipIndex,
-  normalizeEquipName,
-  resolveEquip,
-  searchEquips,
-} from '../guide-studio/data/equip-lookup.mjs';
+import { loadEquipIndex, normalizeEquipName } from '../guide-studio/data/equip-lookup.mjs';
+import { renderCandidateListCard, renderEquipDetailCard } from './card-renderer.mjs';
+
+const ICON_CDN = 'https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/';
 
 const TYPE_LABELS = {
   weapon: '武器',
@@ -14,34 +12,15 @@ const TYPE_LABELS = {
   pet: '使魔',
 };
 
-const SOURCE_CODE_LABELS = {
-  A: '公主祈愿（全神）',
-  B: '魔女祈愿限定',
-  C: '绝版联动',
-  D: '垃圾屋（共鸣屋）',
-  E: '琳琅屋 / 虚轴之庭',
-  F: '空想神话（任务免费肝）',
-  G: '魔法少女 / 联动祈愿',
-};
-
-const DAMAGE_LABELS = {
-  physic: '物理',
-  fire: '火焰',
-  snow: '冰霜',
-  power: '雷电',
-  light: '能量/光',
-  poison: '毒素',
-  none: '无属性',
-};
-
 function iconKeyOf(img) {
   const raw = String(img ?? '');
   if (!raw || raw === '0' || raw === 'null') return '';
   return raw.length < 4 ? raw.padStart(3, '0') : raw;
 }
 
-function cleanDesc(text) {
+function cleanText(text) {
   return String(text || '')
+    .replace(/#!ALB\([^)]*\)/g, '')
     .replace(/<[^>]+>/g, '')
     .replace(/#n/g, ' ')
     .replace(/\s+/g, ' ')
@@ -49,206 +28,216 @@ function cleanDesc(text) {
 }
 
 export function createEquipService({ store }) {
-  let equipIndex = null;
-  let mergedCache = { mtime: 0, byKey: new Map(), byTitle: new Map(), available: false };
+  let catalogCache = { mtime: -1, items: [] };
 
-  function getIndex() {
-    if (!equipIndex) {
-      const indexFile = path.join(store.root, 'guide-studio', 'data', 'equip-index.json');
-      equipIndex = loadEquipIndex({ file: indexFile });
-    }
-    return equipIndex;
-  }
-
-  function getMergedMap() {
+  /**
+   * 构建按装备名去重（取最高星级与完整技能条目）的图鉴检索表。
+   * 优先使用 public/data/merged.json（含完整面板与技能）；未拉取时降级到 guide-studio/data/equip-index.json。
+   */
+  function getCatalog() {
     const mergedFile = path.join(store.root, 'public', 'data', 'merged.json');
-    if (!fs.existsSync(mergedFile)) {
-      return { available: false, byKey: new Map(), byTitle: new Map() };
-    }
-    const stat = fs.statSync(mergedFile);
-    if (mergedCache.available && mergedCache.mtime === stat.mtimeMs) {
-      return mergedCache;
-    }
-    const rows = JSON.parse(fs.readFileSync(mergedFile, 'utf8'));
-    const byKey = new Map();
-    const byTitle = new Map();
-
-    const rankRow = row => {
-      const rarity = Number(row?.rarity) || 0;
-      const skills = Array.isArray(row?.skills) ? row.skills.length : 0;
-      const hasValidId = Number(row?.id) > 0 || Boolean(row?.isArtificial) ? 1 : 0;
-      return rarity * 100 + hasValidId * 20 + skills;
-    };
-
-    for (const row of rows) {
-      if (!row || typeof row !== 'object') continue;
-      const key = iconKeyOf(row.img);
-      if (key) {
-        const prev = byKey.get(key);
-        if (!prev || rankRow(row) > rankRow(prev)) byKey.set(key, row);
+    if (fs.existsSync(mergedFile)) {
+      const stat = fs.statSync(mergedFile);
+      if (catalogCache.mtime === stat.mtimeMs && catalogCache.items.length > 0) {
+        return catalogCache.items;
       }
-      const normTitle = normalizeEquipName(row.title);
-      if (normTitle) {
-        const prev = byTitle.get(normTitle);
-        if (!prev || rankRow(row) > rankRow(prev)) byTitle.set(normTitle, row);
-      }
-    }
+      const rows = JSON.parse(fs.readFileSync(mergedFile, 'utf8'));
+      const bucketMap = new Map();
 
-    mergedCache = { mtime: stat.mtimeMs, byKey, byTitle, available: true };
-    return mergedCache;
-  }
-
-  function findShopSources(title, data) {
-    const tags = [];
-    const norm = normalizeEquipName(title);
-
-    // 1. exchange.json 分档
-    for (const tier of data.exchange?.tiers || []) {
-      for (const [name] of tier.items || []) {
-        if (normalizeEquipName(name) === norm) {
-          tags.push(`垃圾屋 ${tier.tag}（${tier.name}）`);
-        }
-      }
-      if (Array.isArray(tier.group?.[1])) {
-        for (const [name] of tier.group[1]) {
-          if (normalizeEquipName(name) === norm) {
-            tags.push(`垃圾屋 ${tier.tag}（${tier.group[0]}）`);
-          }
-        }
-      }
-    }
-
-    // 2. shops.json 来源补充
-    for (const src of Object.values(data.shops?.sources || {})) {
-      if (!Array.isArray(src?.items)) continue;
-      if (src.items.some(item => normalizeEquipName(item) === norm)) {
-        if (!tags.some(t => t.startsWith(src.label))) {
-          tags.push(`${src.label}可换`);
-        }
-      }
-    }
-    return tags;
-  }
-
-  function lookup(rawQuery) {
-    const query = String(rawQuery || '').trim();
-    if (!query) return { ok: false, reason: 'empty' };
-
-    const data = store.get();
-    const index = getIndex();
-    const resolved = resolveEquip(query, {
-      index,
-      aliases: { aliases: data.aliases },
-    });
-
-    if (!resolved.ok) {
-      if (resolved.reason === 'ambiguous') {
-        return {
-          ok: false,
-          reason: 'ambiguous',
-          query,
-          candidates: resolved.candidates,
-        };
-      }
-      const fuzzy = searchEquips(query, { limit: 6, index });
-      if (fuzzy.length === 1) {
-        return enrich(fuzzy[0], 'fuzzy', data);
-      }
-      return {
-        ok: false,
-        reason: 'not_found',
-        query,
-        candidates: fuzzy,
+      const rankRow = row => {
+        const rarity = Number(row?.rarity) || 0;
+        const skills = Array.isArray(row?.skills) ? row.skills.length : 0;
+        const extra = Array.isArray(row?.extraSkills) ? row.extraSkills.length : 0;
+        const validId = Number(row?.id) > 0 || Boolean(row?.isArtificial) ? 1 : 0;
+        return rarity * 1000 + validId * 100 + (skills + extra) * 10 + (Number(row?.maxlv) || 0) * 0.01;
       };
+
+      for (const row of rows) {
+        if (!row || typeof row !== 'object' || !row.title) continue;
+        const normTitle = normalizeEquipName(row.title);
+        if (!normTitle) continue;
+        // 同一名称且同大类（如 5★/6★/7★ 进化链）合并为最高星级一条；不同大类同名则保留各自条目
+        const groupKey = `${normTitle}::${row.type || ''}`;
+        const prev = bucketMap.get(groupKey);
+        if (!prev || rankRow(row) > rankRow(prev)) {
+          bucketMap.set(groupKey, row);
+        }
+      }
+
+      // 若同一 title 存在多个不同 type 条目，给 displayTitle 加上类型后缀区分
+      const titleCount = new Map();
+      for (const row of bucketMap.values()) {
+        const t = normalizeEquipName(row.title);
+        titleCount.set(t, (titleCount.get(t) || 0) + 1);
+      }
+
+      const items = [...bucketMap.values()].map(row => {
+        const dup = (titleCount.get(normalizeEquipName(row.title)) || 0) > 1;
+        const typeTag = row.baseType || TYPE_LABELS[row.type] || row.type || '';
+        return {
+          ...row,
+          imgKey: iconKeyOf(row.img),
+          normTitle: normalizeEquipName(row.title),
+          displayTitle: dup && typeTag ? `${row.title}（${typeTag}）` : row.title,
+        };
+      });
+
+      catalogCache = { mtime: stat.mtimeMs, items };
+      return items;
     }
 
-    return enrich(resolved.equip, resolved.reason, data);
+    // 降级：未运行 npm run update 时读取轻量 equip-index.json
+    if (catalogCache.mtime === 0 && catalogCache.items.length > 0) {
+      return catalogCache.items;
+    }
+    const indexFile = path.join(store.root, 'guide-studio', 'data', 'equip-index.json');
+    const idx = loadEquipIndex({ file: indexFile });
+    const bucketMap = new Map();
+    for (const [key, eq] of Object.entries(idx.equips || {})) {
+      const normTitle = normalizeEquipName(eq.title);
+      if (!normTitle) continue;
+      const groupKey = `${normTitle}::${eq.type || ''}`;
+      const prev = bucketMap.get(groupKey);
+      if (!prev || (Number(eq.rarity) || 0) > (Number(prev.rarity) || 0)) {
+        bucketMap.set(groupKey, {
+          ...eq,
+          img: key,
+          imgKey: key,
+          normTitle,
+          displayTitle: eq.title,
+          skills: [],
+        });
+      }
+    }
+    const items = [...bucketMap.values()];
+    catalogCache = { mtime: 0, items };
+    return items;
   }
 
-  function enrich(equip, matchReason, data) {
-    const merged = getMergedMap();
-    const detail = merged.byKey.get(String(equip.key)) || merged.byTitle.get(normalizeEquipName(equip.title)) || null;
-    const profile = data.profiles?.[String(equip.key)] ||
-      Object.values(data.profiles || {}).find(
-        p => Array.isArray(p.aliases) && p.aliases.includes(String(equip.key))
-      ) || null;
+  /**
+   * 搜索匹配装备候选（支持简称别名 + 名称子串，最多返回 limit=30 条）
+   */
+  function searchCandidates(rawQuery, { limit = 30 } = {}) {
+    const q = normalizeEquipName(rawQuery);
+    if (!q) return [];
 
-    const shopSources = [
-      ...findShopSources(equip.title, data),
-      ...(profile?.full && profile.full !== equip.title ? findShopSources(profile.full, data) : []),
-    ];
-    if (profile?.source && SOURCE_CODE_LABELS[profile.source]) {
-      shopSources.unshift(SOURCE_CODE_LABELS[profile.source]);
+    const catalog = getCatalog();
+    const aliases = store.get().aliases || {};
+    const aliasTargetNorms = new Set();
+
+    for (const [alias, targets] of Object.entries(aliases)) {
+      const normAlias = normalizeEquipName(alias);
+      if (!normAlias) continue;
+      if (normAlias === q || normAlias.includes(q)) {
+        for (const t of Array.isArray(targets) ? targets : [targets]) {
+          const nt = normalizeEquipName(t);
+          if (nt) aliasTargetNorms.add(nt);
+        }
+      }
     }
-    const uniqueSources = [...new Set(shopSources)];
 
-    return {
-      ok: true,
-      matchReason,
-      equip,
-      detail,
-      mergedAvailable: merged.available,
-      profile,
-      sources: uniqueSources,
-    };
+    const scored = [];
+    for (const item of catalog) {
+      const pos = item.normTitle.indexOf(q);
+      const isExact = item.normTitle === q;
+      const isAliasHit = aliasTargetNorms.has(item.normTitle);
+      if (pos < 0 && !isAliasHit) continue;
+
+      scored.push({
+        item,
+        isExact: isExact ? 1 : 0,
+        isAlias: isAliasHit ? 1 : 0,
+        isPrefix: pos === 0 ? 1 : 0,
+        len: item.normTitle.length,
+        rarity: Number(item.rarity) || 0,
+        id: Number(item.id) || 0,
+      });
+    }
+
+    scored.sort(
+      (a, b) =>
+        b.isExact - a.isExact ||
+        b.isAlias - a.isAlias ||
+        b.isPrefix - a.isPrefix ||
+        a.len - b.len ||
+        b.rarity - a.rarity ||
+        b.id - a.id
+    );
+
+    return scored.slice(0, limit).map(s => s.item);
   }
 
-  function formatLookupReply(rawQuery) {
-    const res = lookup(rawQuery);
-    if (!res.ok) {
-      if (res.reason === 'empty') {
-        return '用法：/查 <装备名或俗称>，例如：/查 水瓶β、/查 雷鸣、/查 黑星';
-      }
-      if (res.reason === 'ambiguous') {
-        const list = res.candidates
-          .map(c => `· ${c.title}（${c.rarity}★ ${TYPE_LABELS[c.type] || c.type}，编号:${c.key}）`)
-          .join('\n');
-        return `「${res.query}」存在多件同星级装备，请用更精确的名称：\n${list}`;
-      }
-      if (res.candidates?.length) {
-        const list = res.candidates
-          .map(c => `· ${c.title}（${c.rarity}★ ${c.part || TYPE_LABELS[c.type] || c.type}）`)
-          .join('\n');
-        return `没精确找到「${res.query}」，你是不是在找：\n${list}`;
-      }
-      return `未找到装备「${res.query}」，可换个简称或检查错别字再试。`;
+  async function loadIconBuffer(imgKey) {
+    if (!imgKey) return null;
+    const iconDir = path.join(store.root, 'public', 'icons', 'equips');
+    const iconFile = path.join(iconDir, `${imgKey}.png`);
+    if (fs.existsSync(iconFile)) {
+      try {
+        return fs.readFileSync(iconFile);
+      } catch {}
     }
-
-    const { equip, detail, mergedAvailable, profile, sources } = res;
-    const typeText = equip.part || TYPE_LABELS[equip.type] || equip.type;
-    const lines = [];
-    const shortTag = profile?.short && profile.short !== equip.title ? `（常用简称：${profile.short}）` : '';
-    lines.push(`【${equip.title}】${equip.rarity ? `${equip.rarity}★` : ''} ${typeText}${shortTag}`);
-
-    if (detail) {
-      const stats = [];
-      if (detail.cost) stats.push(`负重 ${detail.cost}`);
-      if (detail.damageMaxLv) stats.push(`满级攻击 ${detail.damageMaxLv}`);
-      if (detail.ammoMaxLv) stats.push(`载弹 ${detail.ammoMaxLv}`);
-      if (detail.fireRateMaxLv) stats.push(`攻速 ${detail.fireRateMaxLv}/s`);
-      if (detail.hpMaxLv) stats.push(`满级生命 ${detail.hpMaxLv}`);
-      if (detail.damageType && DAMAGE_LABELS[detail.damageType] && detail.damageType !== 'none') {
-        stats.push(`属性 ${DAMAGE_LABELS[detail.damageType]}`);
+    try {
+      const res = await fetch(`${ICON_CDN}${imgKey}.png`, { signal: AbortSignal.timeout(4000) });
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 100 && buf[0] === 0x89 && buf[1] === 0x50) {
+          fs.mkdirSync(iconDir, { recursive: true });
+          fs.writeFileSync(iconFile, buf);
+          return buf;
+        }
       }
-      if (stats.length) lines.push(`面板：${stats.join('｜')}`);
-    }
+    } catch {}
+    return null;
+  }
 
-    if (sources.length) {
-      lines.push(`获取：${sources.join(' / ')}`);
+  function formatPlainDetailFallback(item) {
+    const typeText = item.baseType || item.part || TYPE_LABELS[item.type] || item.type || '';
+    const lines = [`【${item.title}】${item.rarity ? `${item.rarity}★ ` : ''}${typeText}`];
+    const stats = [];
+    if (item.cost) stats.push(`负重 ${item.cost}`);
+    if (item.damageMaxLv) stats.push(`攻击 ${item.damageMaxLv}`);
+    if (item.hpMaxLv) stats.push(`生命 ${item.hpMaxLv}`);
+    if (item.ammoMaxLv) stats.push(`载弹 ${item.ammoMaxLv}`);
+    if (item.fireRateMaxLv) stats.push(`攻速 ${item.fireRateMaxLv}/秒`);
+    if (stats.length) lines.push(stats.join('｜'));
+    for (const s of item.skills || []) {
+      lines.push(`· ${s.title}：${cleanText(s.maxLvDesc || s.desc)}`);
     }
-
-    if (detail?.skills?.length) {
-      lines.push('技能（满级括号内为满破）：');
-      for (const skill of detail.skills.slice(0, 4)) {
-        const desc = cleanDesc(skill.maxLvDesc || skill.desc);
-        lines.push(`· ${skill.title}：${desc}`);
-      }
-    } else if (!mergedAvailable) {
-      lines.push('（提示：当前尚未拉取完整技能库 merged.json，本地运行 npm run update -- --data-only 后即可查看完整技能数值）');
-    }
-
     return lines.join('\n');
   }
 
-  return { lookup, formatLookupReply };
+  async function renderDetailReply(item) {
+    const iconBuf = await loadIconBuffer(item.imgKey);
+    const png = renderEquipDetailCard(item, { iconBuf });
+    if (png) {
+      return {
+        text: '',
+        images: [{ mime: 'image/png', base64: png.toString('base64') }],
+      };
+    }
+    return { text: formatPlainDetailFallback(item), images: [] };
+  }
+
+  function renderCandidateListReply(candidates) {
+    const png = renderCandidateListCard(candidates, { maxDisplay: 30 });
+    if (png) {
+      return {
+        text: '',
+        images: [{ mime: 'image/png', base64: png.toString('base64') }],
+      };
+    }
+    const lines = [
+      '装备查询',
+      ...candidates.map((c, i) => `${i + 1}. ${c.displayTitle || c.title}`),
+      '输入编号查询对应装备，1分钟内有效',
+      '* 单次查询最多显示30条',
+    ];
+    return { text: lines.join('\n'), images: [] };
+  }
+
+  return {
+    searchCandidates,
+    renderDetailReply,
+    renderCandidateListReply,
+  };
 }

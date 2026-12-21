@@ -22,7 +22,7 @@ export async function startCliRepl({ assistant = createAssistant(), args = proce
   if (args.length > 0) {
     const input = args.join(' ').trim();
     const reply = await assistant.handleMessage(input, { mentioned: false, adapter: 'cli', userId: 'local-cli' });
-    console.log(formatCliReply(reply) || '（无匹配回复；输入「攻略帮助」查看支持的指令）');
+    console.log(formatCliReply(reply) || '（无匹配回复；输入「群指令」查看支持的指令）');
     return;
   }
 
@@ -30,7 +30,7 @@ export async function startCliRepl({ assistant = createAssistant(), args = proce
   console.log('==================================================');
   console.log(' 崩坏学园2 攻略与群机器人 · 本地调试端');
   console.log(` 社团目录: ${snap.guild.mounted ? `已加载 (${snap.guild.meta?.name || snap.guildDataDir})` : '未加载'}`);
-  console.log(' 输入「水瓶配装」「节奏榜」「黑天鹅替代」「攻略帮助」测试，输入 exit 退出');
+  console.log(' 输入「水瓶配装」「节奏榜」「垃圾屋」「查询装备莱茵」「群指令」测试，输入 exit 退出');
   console.log('==================================================');
 
   const rl = readline.createInterface({
@@ -58,7 +58,7 @@ export async function startCliRepl({ assistant = createAssistant(), args = proce
     if (reply) {
       console.log(`\n${formatCliReply(reply)}\n`);
     } else {
-      console.log('（未触发回复；输入「攻略帮助」查看指令）\n');
+      console.log('（未触发回复；输入「群指令」查看指令）\n');
     }
     rl.prompt();
   });

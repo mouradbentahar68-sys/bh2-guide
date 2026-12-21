@@ -30,7 +30,7 @@ export function startWebhookAdapter({ assistant, config }) {
         return send(200, {
           ok: true,
           guildMounted: snap.guild.mounted,
-          buildCount: snap.builds.length,
+          customCommandCount: snap.guild.commands.length,
         });
       }
 

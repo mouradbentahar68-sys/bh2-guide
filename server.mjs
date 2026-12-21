@@ -139,9 +139,7 @@ const server = http.createServer(async (req, res) => {
       const data = assistant.store.get();
       return sendJson(res, req, 200, {
         guildMounted: data.guild.mounted,
-        guildName: data.guild.meta?.name || '',
-        buildCount: data.builds.length,
-        qaCount: data.qa.length,
+        customCommandCount: data.guild.commands.length,
         aliasCount: Object.keys(data.aliases).length,
       });
     }

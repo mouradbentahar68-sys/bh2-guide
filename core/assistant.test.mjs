@@ -21,12 +21,13 @@ function createMockMiyoushe() {
       async getGuideList() {
         return {
           author: '攻略组崩崩泥头车',
-          version: '13.3',
+          version: '13.5',
           sections: [
-            { key: 'tier', label: '星灵节奏榜', posts: [{ id: '101', title: '【13.3版本】星灵节奏榜更新' }] },
+            { key: 'tier', label: '星灵节奏榜', posts: [{ id: '101', title: '【13.5版本】星灵节奏榜更新' }] },
             { key: 'build', label: '星灵配装表', posts: [{ id: '102', title: '【星灵配装表】12.6版本' }] },
             { key: 'link', label: '使魔 link 搭配', posts: [{ id: '103', title: '【年更系列】使魔link搭配一览表' }] },
             { key: 'mow', label: '割草搭配', posts: [{ id: '104', title: '【割草搭配】一图流内容解析' }] },
+            { key: 'trash', label: '垃圾屋推荐表', posts: [{ id: '106', title: '【13.5版本】 垃圾屋推荐兑换表' }] },
             { key: 'review', label: '装备测评', posts: [{ id: '105', title: '【塞可的注视·测评】战未来' }] },
           ],
         };
@@ -60,8 +61,6 @@ function createMockMiyoushe() {
                 name: '载弹体系',
                 stars: [
                   { name: '水瓶', image: 'https://upload-bbs.miyoushe.com/aquarius.png' },
-                  { name: '摩羯', image: 'https://upload-bbs.miyoushe.com/capricorn.png' },
-                  { name: '天蝎', image: 'https://upload-bbs.miyoushe.com/scorpio.png' },
                 ],
               },
             ],
@@ -70,91 +69,106 @@ function createMockMiyoushe() {
         return {
           id,
           title: `测试攻略帖-${id}`,
-          author: '攻略组崩崩泥头车',
+          author: id === '106' ? '旗鱼Rkmydca' : '攻略组崩崩泥头车',
           url: `https://www.miyoushe.com/bh2/article/${id}`,
-          images: [`https://upload-bbs.miyoushe.com/${id}.png`],
+          images: [`https://upload-bbs.miyoushe.com/${id}.jpg`],
         };
       },
       async getGuideImage(url) {
-        return { buf: FAKE_PNG, type: 'image/webp', file: `/tmp/mock-${path.basename(url)}` };
+        return { buf: FAKE_PNG, type: 'image/jpeg', file: `/tmp/mock-${path.basename(url)}` };
       },
     },
   });
 }
 
-test('指令路由：12星灵与专题图查询、下位替代、外部指令忽略与闲聊防误触', async () => {
+test('核心公开指令：群指令菜单（隐藏刷新攻略）、12星灵、垃圾屋推荐表与防闲聊误触', async () => {
   const assistant = createAssistant({
     root: PROJECT_ROOT,
     guildDataDir: path.join(os.tmpdir(), `bh2-nonexistent-guild-${Date.now()}`),
     miyousheService: createMockMiyoushe(),
   });
 
-  // 1. 普通群聊闲聊绝不误触发
+  // 1. 闲聊与无会话时的纯数字绝不误触发
   assert.equal(await assistant.handleMessage('今天水瓶打得好爽'), null);
   assert.equal(await assistant.handleMessage('刚去垃圾屋逛了一圈'), null);
-  assert.equal(await assistant.handleMessage('主线攻略怎么打'), null);
-  assert.equal(await assistant.handleMessage('黑天鹅能替代什么吗'), null);
+  assert.equal(await assistant.handleMessage('2'), null);
+  assert.equal(await assistant.handleMessage('装备卡七海千秋'), null);
+  assert.equal(await assistant.handleMessage('公主十连'), null);
 
-  // 2. 其他常见图鉴/抽卡指令格式静默忽略
-  for (const extCmd of [
-    '装备卡七海千秋',
-    '查询装备 索尔',
-    '查询国服玩家1001',
-    '绑定国服玩家1001',
-    '公主十连',
-    '魔女百连',
-    '启用图鉴',
-    '禁用十连',
-    '禁言我',
-    'manosaba -l',
-  ]) {
-    assert.equal(await assistant.handleMessage(extCmd), null, `应忽略外部指令: ${extCmd}`);
+  // 2. 「群指令」不展示管理员专用的「刷新攻略」
+  const help = await assistant.handleMessage('群指令');
+  assert.match(help.text, /群指令一览/);
+  assert.match(help.text, /查询装备/);
+  assert.match(help.text, /垃圾屋/);
+  assert.doesNotMatch(help.text, /刷新攻略/);
+
+  // 3. 12 星灵、节奏榜、使魔link、割草搭配、垃圾屋 均直接返回纯图
+  for (const cmd of ['处女配装', '水瓶配装', '星灵节奏榜', '使魔link', '割草搭配', '垃圾屋']) {
+    const res = await assistant.handleMessage(cmd);
+    assert.ok(res, `应响应指令 ${cmd}`);
+    assert.equal(res.text, '');
+    assert.equal(res.images.length, 1);
+    assert.ok(res.images[0].base64);
   }
-
-  // 3. 无前缀直接查 12 星灵配装（直接调泥头车米游社配装图，有图只发纯图不带废话文字）
-  const virgo = await assistant.handleMessage('处女配装');
-  assert.equal(virgo.text, '');
-  assert.equal(virgo.images.length, 1);
-  assert.ok(virgo.images[0].base64);
-
-  const aquarius = await assistant.handleMessage('水瓶配装');
-  assert.equal(aquarius.text, '');
-  assert.equal(aquarius.images.length, 1);
-
-  // 4. 泥头车专题：节奏榜 / 使魔link / 割草搭配（有图只发纯图） / 最新测评（列表才发文字）
-  const tier = await assistant.handleMessage('星灵节奏榜');
-  assert.equal(tier.text, '');
-  assert.equal(tier.images.length, 1);
-
-  const link = await assistant.handleMessage('使魔link');
-  assert.equal(link.text, '');
-  assert.equal(link.images.length, 1);
-
-  const mow = await assistant.handleMessage('割草搭配');
-  assert.equal(mow.text, '');
-  assert.equal(mow.images.length, 1);
 
   const review = await assistant.handleMessage('最新测评');
   assert.match(review.text, /塞可的注视/);
-
-  // 5. 无前缀查下位替代、垃圾屋、万神屋、外号查词条（且兼容旧 / 前缀）
-  assert.match((await assistant.handleMessage('黑天鹅替代')).text, /结缘樱树下/);
-  assert.match((await assistant.handleMessage('冰饮下位')).text, /纯澈圣梦/);
-  assert.match((await assistant.handleMessage('垃圾屋')).text, /T1 必换/);
-  assert.match((await assistant.handleMessage('垃圾屋 闪电杯')).text, /T2 · 推荐/);
-  assert.match((await assistant.handleMessage('万神屋 猫猫球')).text, /猫猫快乐球/);
-  assert.match((await assistant.handleMessage('查 水瓶β')).text, /空想星灵·水瓶β/);
-  assert.match((await assistant.handleMessage('查词条 黑星')).text, /誓约的黑星/);
-  assert.match((await assistant.handleMessage('/查 倪克斯之眼')).text, /存在多件同星级装备/);
-  assert.match((await assistant.handleMessage('link数值')).text, /裁决（全伤害%）/);
 });
 
-test('挂载 guild-data 后：社团私有 JSON 或同名图片优先覆盖泥头车公开图，未覆盖星灵自动回落泥头车', async () => {
+test('查询装备<装备名>：多结果编号列表、1分钟内按用户/群隔离选号、超时自动失效与单结果直出', async () => {
+  let clock = 1_000_000;
+  const assistant = createAssistant({
+    root: PROJECT_ROOT,
+    guildDataDir: path.join(os.tmpdir(), `bh2-nonexistent-guild-${Date.now()}`),
+    miyousheService: createMockMiyoushe(),
+    now: () => clock,
+  });
+
+  const ctxA = { adapter: 'onebot', groupId: '7001', userId: '2001' };
+  const ctxOtherUser = { adapter: 'onebot', groupId: '7001', userId: '2002' };
+
+  // 1. 多结果匹配：查询装备莱茵 -> 返回候选卡片或编号列表
+  const listReply = await assistant.handleMessage('查询装备莱茵', ctxA);
+  assert.ok(listReply);
+  assert.ok(listReply.images.length === 1 || /1\.\s*莱茵/.test(listReply.text));
+
+  // 其他群员发数字 "2" 不应串号触发
+  assert.equal(await assistant.handleMessage('2', ctxOtherUser), null);
+
+  // 越界数字不应触发
+  assert.equal(await assistant.handleMessage('29', ctxA), null);
+
+  // 2. 同一群员 1 分钟内发 "1" -> 返回装备详情图鉴卡
+  const pick1 = await assistant.handleMessage('1', ctxA);
+  assert.ok(pick1);
+  assert.ok(pick1.images.length === 1 || /莱茵/.test(pick1.text));
+
+  // 3. 超过 1 分钟后发 "2" -> 会话过期，静默忽略
+  clock += 61_000;
+  assert.equal(await assistant.handleMessage('2', ctxA), null);
+
+  // 4. 唯一匹配（如「查询装备空想星灵·水瓶β」）直接返回图鉴卡，无需选号
+  const direct = await assistant.handleMessage('查询装备空想星灵·水瓶β', ctxA);
+  assert.ok(direct);
+  assert.ok(direct.images.length === 1 || /空想星灵·水瓶β/.test(direct.text));
+});
+
+test('社团自定义指令（guild-data）：支持自定义团规/作业，并可覆盖垃圾屋与星灵配装图，管理员刷新鉴权', async () => {
   const tempGuildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh2-guild-test-'));
   try {
-    fs.cpSync(path.join(PROJECT_ROOT, 'guild-data.example'), tempGuildDir, { recursive: true });
-    // 在 guild-data/builds/ 下放一张「处女.png」，模拟社团自己做的配装图覆盖
-    fs.writeFileSync(path.join(tempGuildDir, 'builds', '处女.png'), FAKE_PNG);
+    fs.mkdirSync(path.join(tempGuildDir, 'images'), { recursive: true });
+    // 1. 放图即用：覆盖「垃圾屋」和「处女配装」，新增「团战作业」
+    fs.writeFileSync(path.join(tempGuildDir, 'images', '垃圾屋.png'), FAKE_PNG);
+    fs.writeFileSync(path.join(tempGuildDir, 'images', '处女.png'), FAKE_PNG);
+    fs.writeFileSync(path.join(tempGuildDir, 'images', '团战作业.png'), FAKE_PNG);
+
+    // 2. commands.json 自定义文字指令「团规」
+    fs.writeFileSync(
+      path.join(tempGuildDir, 'commands.json'),
+      JSON.stringify([
+        { triggers: ['团规', '社团规则'], text: '本团团规：按时出刀，有事请假。' },
+      ], null, 2),
+    );
 
     const assistant = createAssistant({
       root: PROJECT_ROOT,
@@ -163,68 +177,51 @@ test('挂载 guild-data 后：社团私有 JSON 或同名图片优先覆盖泥�
       adminUsers: ['10001'],
     });
 
-    // 1. 水瓶命中 guild-data/builds/aquarius-spray.json 社团特调
-    const water = await assistant.handleMessage('水瓶配装');
-    assert.match(water.text, /\[社团私有\]/);
-    assert.match(water.text, /社团团战特调版/);
+    // 团规（自定义文字）与团战作业（自定义图片）生效
+    const rules = await assistant.handleMessage('团规');
+    assert.match(rules.text, /按时出刀/);
 
-    // 2. 处女命中 guild-data/builds/处女.png 社团自制配装图（只发纯图）
+    const war = await assistant.handleMessage('团战作业');
+    assert.equal(war.images.length, 1);
+    assert.ok(war.images[0].localPath.endsWith('团战作业.png'));
+
+    // 社团「垃圾屋.png」与「处女.png」优先覆盖默认社区图
+    const trash = await assistant.handleMessage('垃圾屋');
+    assert.equal(trash.images.length, 1);
+    assert.ok(trash.images[0].localPath.endsWith('垃圾屋.png'));
+
     const virgo = await assistant.handleMessage('处女配装');
-    assert.equal(virgo.text, '');
     assert.equal(virgo.images.length, 1);
     assert.ok(virgo.images[0].localPath.endsWith('处女.png'));
 
-    // 3. 社团未定制的狮子座，自动回落到泥头车米游社公开配装图（只发纯图）
+    // 未覆盖的狮子座依然走社区默认图
     const leo = await assistant.handleMessage('狮子配装');
-    assert.equal(leo.text, '');
     assert.equal(leo.images.length, 1);
+    assert.ok(leo.images[0].localPath.includes('mock-leo.png'));
 
-    // 4. 无前缀查团规、团战作业与社团自定义口令问答
-    assert.match((await assistant.handleMessage('团规')).text, /示例社团 · 团规/);
-    assert.match((await assistant.handleMessage('团战作业')).text, /示例期团战/);
-    assert.match((await assistant.handleMessage('作业 3')).text, /终阶 Boss/);
-    assert.match((await assistant.handleMessage('团战时间')).text, /\[社团私有\]/);
+    // 群指令自动汇总展示社团自定义指令，仍不展示「刷新攻略」
+    const help = await assistant.handleMessage('群指令');
+    assert.match(help.text, /团规/);
+    assert.match(help.text, /团战作业/);
+    assert.doesNotMatch(help.text, /刷新攻略/);
 
-    // 5. 管理员权限控制与热重载
-    const denied = await assistant.handleMessage('重载攻略', { userId: '99999', adapter: 'onebot' });
-    assert.match(denied.text, /无权限/);
-
-    fs.writeFileSync(path.join(tempGuildDir, 'rules.md'), '# 新版团规\n每天记得按群公告出刀。');
-    const reloaded = await assistant.handleMessage('重载攻略', { userId: '10001', adapter: 'onebot' });
-    assert.match(reloaded.text, /已重新加载/);
-    assert.match((await assistant.handleMessage('团规')).text, /新版团规/);
+    // 非管理员发「刷新攻略」静默忽略，管理员正常刷新
+    assert.equal(await assistant.handleMessage('刷新攻略', { userId: '99999', adapter: 'onebot' }), null);
+    const reloaded = await assistant.handleMessage('刷新攻略', { userId: '10001', adapter: 'onebot' });
+    assert.match(reloaded.text, /已刷新配置/);
   } finally {
     fs.rmSync(tempGuildDir, { recursive: true, force: true });
   }
 });
 
-test('OneBot v11 消息解析与图文混合消息段构造', () => {
-  const segEvent = {
-    self_id: 123456,
-    message: [
-      { type: 'at', data: { qq: '123456' } },
-      { type: 'text', data: { text: ' 水瓶配装 ' } },
-    ],
-  };
-  assert.deepEqual(extractOneBotMessage(segEvent), { text: '水瓶配装', mentioned: true });
+test('OneBot v11 消息解析与 Webhook 适配器验证', async () => {
+  assert.deepEqual(
+    extractOneBotMessage({ self_id: 123, raw_message: '[CQ:at,qq=123] 查询装备莱茵' }),
+    { text: '查询装备莱茵', mentioned: true },
+  );
+  const built = buildOneBotReplySegments({ text: '', images: [{ mime: 'image/png', base64: 'AAAA' }] });
+  assert.deepEqual(built, [{ type: 'image', data: { file: 'base64://AAAA' } }]);
 
-  const cqEvent = {
-    self_id: 123456,
-    raw_message: '[CQ:at,qq=123456] 黑天鹅替代',
-  };
-  assert.deepEqual(extractOneBotMessage(cqEvent), { text: '黑天鹅替代', mentioned: true });
-
-  const built = buildOneBotReplySegments({
-    text: '【空想星灵·处女】',
-    images: [{ mime: 'image/webp', base64: 'AAAA' }],
-  });
-  assert.ok(Array.isArray(built));
-  assert.equal(built[0].type, 'image');
-  assert.equal(built[0].data.file, 'base64://AAAA');
-  assert.equal(built[1].type, 'text');
-});
-
-test('Webhook 适配器：无前缀指令鉴权、群白名单与图文返回', async () => {
   const assistant = createAssistant({
     root: PROJECT_ROOT,
     guildDataDir: path.join(PROJECT_ROOT, 'guild-data.example'),
@@ -242,23 +239,15 @@ test('Webhook 适配器：无前缀指令鉴权、群白名单与图文返回', 
   });
 
   try {
-    await new Promise(resolve => {
-      if (server.listening) resolve();
-      else server.once('listening', resolve);
-    });
-
+    await new Promise(resolve => (server.listening ? resolve() : server.once('listening', resolve)));
     const okRes = await fetch(`http://127.0.0.1:${port}/webhook`, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-webhook-secret': 'unit-test-secret',
-      },
-      body: JSON.stringify({ text: '狮子配装', groupId: '888001' }),
+      headers: { 'content-type': 'application/json', 'x-webhook-secret': 'unit-test-secret' },
+      body: JSON.stringify({ text: '团规', groupId: '888001' }),
     });
     const okJson = await okRes.json();
     assert.equal(okJson.ok, true);
-    assert.equal(okJson.reply, '');
-    assert.equal(okJson.images.length, 1);
+    assert.match(okJson.reply, /团战开启期间/);
   } finally {
     server.close();
   }
