@@ -4,12 +4,22 @@ import { loadEquipIndex, normalizeEquipName } from '../guide-studio/data/equip-l
 import { renderCandidateListCard, renderEquipDetailCard } from './card-renderer.mjs';
 
 const ICON_CDN = 'https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/';
+const UI_ICON_BASE = 'https://redbean.tech/images/';
 
 const TYPE_LABELS = {
   weapon: '武器',
   passiveSkill: '徽章',
   costume: '服装',
   pet: '使魔',
+};
+
+const DAMAGE_LABELS = {
+  physic: '物理',
+  fire: '火焰',
+  snow: '冰霜',
+  power: '雷电',
+  light: '能量',
+  poison: '毒素',
 };
 
 function iconKeyOf(img) {
@@ -74,10 +84,13 @@ export function createEquipService({ store }) {
       const items = [...bucketMap.values()].map(row => {
         const dup = (titleCount.get(normalizeEquipName(row.title)) || 0) > 1;
         const typeTag = row.baseType || TYPE_LABELS[row.type] || row.type || '';
+        const seriesTag = row.seriesText && row.seriesText !== '无' ? `${row.seriesText}系` : '';
+        const dmgTag = DAMAGE_LABELS[row.damageType] || '';
         return {
           ...row,
           imgKey: iconKeyOf(row.img),
           normTitle: normalizeEquipName(row.title),
+          normMeta: normalizeEquipName([seriesTag, row.baseType, row.part, TYPE_LABELS[row.type], dmgTag].filter(Boolean).join(' ')),
           displayTitle: dup && typeTag ? `${row.title}（${typeTag}）` : row.title,
         };
       });
@@ -104,6 +117,7 @@ export function createEquipService({ store }) {
           img: key,
           imgKey: key,
           normTitle,
+          normMeta: normalizeEquipName([eq.part, TYPE_LABELS[eq.type]].filter(Boolean).join(' ')),
           displayTitle: eq.title,
           skills: [],
         });
@@ -114,54 +128,135 @@ export function createEquipService({ store }) {
     return items;
   }
 
-  /**
-   * 搜索匹配装备候选（支持简称别名 + 名称子串，最多返回 limit=30 条）
-   */
-  function searchCandidates(rawQuery, { limit = 30 } = {}) {
-    const q = normalizeEquipName(rawQuery);
-    if (!q) return [];
-
-    const catalog = getCatalog();
-    const aliases = store.get().aliases || {};
-    const aliasTargetNorms = new Set();
-
+  function resolveAliasNorms(tokenNorm, aliases) {
+    const out = new Set();
+    if (!tokenNorm) return out;
     for (const [alias, targets] of Object.entries(aliases)) {
       const normAlias = normalizeEquipName(alias);
       if (!normAlias) continue;
-      if (normAlias === q || normAlias.includes(q)) {
+      if (normAlias === tokenNorm || normAlias.includes(tokenNorm)) {
         for (const t of Array.isArray(targets) ? targets : [targets]) {
           const nt = normalizeEquipName(t);
-          if (nt) aliasTargetNorms.add(nt);
+          if (nt) out.add(nt);
         }
       }
     }
+    return out;
+  }
 
+  /**
+   * 按精确全名（或精确别名）查找单件最高星级装备，供「装备卡 <全名>」与「查询up」使用
+   */
+  function findExactItem(rawName) {
+    const q = normalizeEquipName(rawName);
+    if (!q) return null;
+    const catalog = getCatalog();
+    const aliases = store.get().aliases || {};
+
+    const directHits = catalog.filter(it => it.normTitle === q);
+    if (directHits.length > 0) {
+      directHits.sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
+      return directHits[0];
+    }
+
+    for (const [alias, targets] of Object.entries(aliases)) {
+      if (normalizeEquipName(alias) === q) {
+        const targetNorms = new Set((Array.isArray(targets) ? targets : [targets]).map(normalizeEquipName));
+        const aliasHits = catalog.filter(it => targetNorms.has(it.normTitle));
+        if (aliasHits.length > 0) {
+          aliasHits.sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
+          return aliasHits[0];
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 搜索匹配装备候选：
+   * - 支持单词搜索（名称子串 + 简称别名 + 系列/武器类别）
+   * - 支持空格分隔的多条件组合检索（如「角色系 喷雾 希露」），每个词均须命中名称、别名或系列/类别属性
+   */
+  function searchCandidates(rawQuery, { limit = 30 } = {}) {
+    const rawTokens = String(rawQuery || '').trim().split(/\s+/).filter(Boolean);
+    const tokens = rawTokens.map(normalizeEquipName).filter(Boolean);
+    if (tokens.length === 0) return [];
+
+    const catalog = getCatalog();
+    const aliases = store.get().aliases || {};
+
+    if (tokens.length === 1) {
+      const q = tokens[0];
+      const aliasTargetNorms = resolveAliasNorms(q, aliases);
+      const scored = [];
+      for (const item of catalog) {
+        const pos = item.normTitle.indexOf(q);
+        const isExact = item.normTitle === q;
+        const isAliasHit = aliasTargetNorms.has(item.normTitle);
+        const isMetaHit = (item.normMeta || '').includes(q);
+        if (pos < 0 && !isAliasHit && !isMetaHit) continue;
+
+        scored.push({
+          item,
+          isExact: isExact ? 1 : 0,
+          isTitle: pos >= 0 ? 1 : 0,
+          isAlias: isAliasHit ? 1 : 0,
+          isPrefix: pos === 0 ? 1 : 0,
+          len: item.normTitle.length,
+          rarity: Number(item.rarity) || 0,
+          id: Number(item.id) || 0,
+        });
+      }
+
+      scored.sort(
+        (a, b) =>
+          b.isExact - a.isExact ||
+          b.isAlias - a.isAlias ||
+          b.isTitle - a.isTitle ||
+          b.isPrefix - a.isPrefix ||
+          a.len - b.len ||
+          b.rarity - a.rarity ||
+          b.id - a.id,
+      );
+      return scored.slice(0, limit).map(s => s.item);
+    }
+
+    // 多词 AND 组合筛选（如：角色系 喷雾 希露）
+    const tokenAliases = tokens.map(tok => resolveAliasNorms(tok, aliases));
     const scored = [];
+
     for (const item of catalog) {
-      const pos = item.normTitle.indexOf(q);
-      const isExact = item.normTitle === q;
-      const isAliasHit = aliasTargetNorms.has(item.normTitle);
-      if (pos < 0 && !isAliasHit) continue;
+      let allMatched = true;
+      let titleHits = 0;
+      const meta = item.normMeta || '';
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        const inTitle = item.normTitle.includes(tok) || tokenAliases[i].has(item.normTitle);
+        const inMeta = meta.includes(tok);
+        if (!inTitle && !inMeta) {
+          allMatched = false;
+          break;
+        }
+        if (inTitle) titleHits += 1;
+      }
+      if (!allMatched) continue;
 
       scored.push({
         item,
-        isExact: isExact ? 1 : 0,
-        isAlias: isAliasHit ? 1 : 0,
-        isPrefix: pos === 0 ? 1 : 0,
-        len: item.normTitle.length,
+        titleHits,
         rarity: Number(item.rarity) || 0,
+        len: item.normTitle.length,
         id: Number(item.id) || 0,
       });
     }
 
     scored.sort(
       (a, b) =>
-        b.isExact - a.isExact ||
-        b.isAlias - a.isAlias ||
-        b.isPrefix - a.isPrefix ||
-        a.len - b.len ||
+        b.titleHits - a.titleHits ||
         b.rarity - a.rarity ||
-        b.id - a.id
+        a.len - b.len ||
+        b.id - a.id,
     );
 
     return scored.slice(0, limit).map(s => s.item);
@@ -206,9 +301,49 @@ export function createEquipService({ store }) {
     return lines.join('\n');
   }
 
+  async function loadUiAssetBuffer(relPath) {
+    if (!relPath) return null;
+    const uiDir = path.join(store.root, 'cache', 'ui-icons');
+    const localFile = path.join(uiDir, relPath.replace(/\//g, '_'));
+    if (fs.existsSync(localFile)) {
+      try {
+        return fs.readFileSync(localFile);
+      } catch {}
+    }
+    try {
+      const res = await fetch(`${UI_ICON_BASE}${relPath}`, { signal: AbortSignal.timeout(3500) });
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 40 && buf[0] === 0x89 && buf[1] === 0x50) {
+          fs.mkdirSync(uiDir, { recursive: true });
+          fs.writeFileSync(localFile, buf);
+          return buf;
+        }
+      }
+    } catch {}
+    return null;
+  }
+
   async function renderDetailReply(item) {
-    const iconBuf = await loadIconBuffer(item.imgKey);
-    const png = renderEquipDetailCard(item, { iconBuf });
+    const dmgTypes = [...new Set(
+      (item.skills || [])
+        .map(s => s?.damageType)
+        .filter(dt => dt && dt !== 'none'),
+    )];
+
+    const [iconBuf, starBuf, seriesBuf, ...dmgBufList] = await Promise.all([
+      loadIconBuffer(item.imgKey),
+      loadUiAssetBuffer('star-full.png'),
+      item.seriesId ? loadUiAssetBuffer(`icons/SeriesNo/${item.seriesId}.png`) : Promise.resolve(null),
+      ...dmgTypes.map(dt => loadUiAssetBuffer(`icons/Type/${dt}.png`)),
+    ]);
+
+    const elementBufs = {};
+    dmgTypes.forEach((dt, idx) => {
+      if (dmgBufList[idx]) elementBufs[dt] = dmgBufList[idx];
+    });
+
+    const png = renderEquipDetailCard(item, { iconBuf, starBuf, seriesBuf, elementBufs });
     if (png) {
       return {
         text: '',
@@ -236,6 +371,7 @@ export function createEquipService({ store }) {
   }
 
   return {
+    findExactItem,
     searchCandidates,
     renderDetailReply,
     renderCandidateListReply,

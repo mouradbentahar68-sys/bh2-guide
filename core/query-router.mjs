@@ -1,31 +1,60 @@
 import { getConfig } from '../config/env.mjs';
 import { createKnowledgeStore } from './loader.mjs';
 import { createEquipService } from './equip-service.mjs';
+import { createUpService } from './up-service.mjs';
 import { createGuideService } from './guide-service.mjs';
 import { createCustomRuleStore, parseRuleCommand } from './custom-rules.mjs';
+import { createGroupAdminService } from './group-admin.mjs';
 import { createMiyousheService, normalizeConstellation } from './miyoushe-service.mjs';
+import { createSocietyService, parseServerAlias } from './society-service.mjs';
+import {
+  renderPlayerRecordCard,
+  renderBattleDetailCard,
+  renderLevelDetailCard,
+  renderSocietyRosterCard,
+} from './society-renderer.mjs';
 
 const SELECTION_TTL_MS = 60 * 1000; // 装备编号选择 1 分钟内有效
 
-// 避让群内其他机器人的抽卡/玩家绑定/群管指令格式
-const EXTERNAL_BOT_RE = /^(?:装备卡\S+|查询\S*玩家\S*|查询\s*\[CQ:at|绑定\S*玩家\S*|(?:公主|魔女|魔法少女|梦想)(?:十连|百连)|启用\S+|禁用\S+|禁言\S*|闭嘴\S*|manosaba\b)/i;
+// 避让群内其他机器人的娱乐抽卡/第三方功能口令
+const EXTERNAL_BOT_RE = /^(?:(?:公主|魔女|魔法少女|梦想)(?:十连|百连)|manosaba\b)/i;
 
 export function normalizeReply(reply) {
   if (!reply) return null;
   if (typeof reply === 'string') {
     return { text: reply, images: [] };
   }
-  return {
+  const out = {
     text: String(reply.text || ''),
     images: Array.isArray(reply.images) ? reply.images : [],
   };
+  if (Array.isArray(reply.segments) && reply.segments.length > 0) {
+    out.segments = reply.segments;
+  }
+  if (Array.isArray(reply.actions) && reply.actions.length > 0) {
+    out.actions = reply.actions;
+  }
+  return out;
+}
+
+function pngOrFallbackText(pngBuf, fallbackText) {
+  if (pngBuf) {
+    return {
+      text: '',
+      images: [{ mime: 'image/png', base64: pngBuf.toString('base64') }],
+    };
+  }
+  return { text: fallbackText, images: [] };
 }
 
 export function createAssistant(options = {}) {
   const cfg = getConfig();
+  const root = options.root || cfg.root;
   const guildDataDir = options.guildDataDir || cfg.guildDataDir;
+  const nowFn = options.now || (() => Date.now());
+
   const store = options.store || createKnowledgeStore({
-    root: options.root || cfg.root,
+    root,
     guildDataDir,
   });
   const customRules = options.customRules || createCustomRuleStore({
@@ -33,17 +62,31 @@ export function createAssistant(options = {}) {
     onebotWsUrl: options.onebotWsUrl ?? cfg.onebotWsUrl,
     imageFetcher: options.imageFetcher,
   });
+  const groupAdmin = options.groupAdmin || createGroupAdminService({
+    guildDataDir: store.guildDataDir,
+    now: nowFn,
+    random: options.random,
+  });
   const miyousheService = options.miyousheService ?? createMiyousheService({
-    root: options.root || cfg.root,
+    root,
     cacheDir: options.miyousheCacheDir,
   });
+  const societyService = options.societyService || createSocietyService({
+    guildDataDir: store.guildDataDir,
+    getCookie: options.getMiyousheCookie || (() => options.miyousheCookie ?? getConfig().miyousheCookie),
+    fetchImpl: options.societyFetch,
+  });
   const equipService = createEquipService({ store });
+  const upService = options.upService || createUpService({
+    root,
+    equipService,
+    cacheFile: options.upCacheFile,
+    fetchImpl: options.upFetch,
+  });
   const guideService = createGuideService({ store, miyousheService });
   const prefix = options.prefix ?? cfg.botPrefix ?? '';
   const adminSet = new Set((options.adminUsers || cfg.botAdminUsers || []).map(String));
-  const nowFn = options.now || (() => Date.now());
 
-  // key: `${adapter}:${groupId}:${userId}` -> { items, expiresAt }
   const pendingSelections = new Map();
 
   function sessionKeyOf(context = {}) {
@@ -70,10 +113,13 @@ export function createAssistant(options = {}) {
     const lines = [
       '【群指令一览】',
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
-      '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析',
-      '· 最新测评 / 测评 <装备名>',
-      '· 垃圾屋                —— 最新垃圾屋推荐兑换表',
-      '· 查询装备<装备名>      —— 查装备图鉴卡（多结果可按编号选择）',
+      '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 垃圾屋 / 最新测评',
+      '· 装备卡 <全名>         —— 按全名直出装备图鉴卡',
+      '· 查询装备 <条件…>      —— 支持多词组合搜（如：查询装备 角色系 喷雾 希露）',
+      '· 查询up <装备名>       —— 查神器历史祈愿 UP 时间',
+      '· 绑定[区服]玩家<UID>   —— 绑定账号（也可直接发「绑定 <UID>」）',
+      '· 查询自己 / 查询@群友 / 团战明细 / 团本明细 / 查询社团',
+      '· roll 数量 @目标 / 3d6 / 禁言我（群管另有禁言、入群欢迎与自定义回复）',
     ];
     const chatTriggers = customRules.listRules(groupId).map(r => r.trigger);
     const fileTriggers = store.get().guild.commands
@@ -115,15 +161,33 @@ export function createAssistant(options = {}) {
     return lines.join('\n');
   }
 
+  async function handleEquipCardDirect(rawName) {
+    const name = String(rawName || '').trim();
+    if (!name) return normalizeReply('用法：装备卡 <装备全名>，例如：装备卡 莱茵的清算');
+    const exact = equipService.findExactItem(name);
+    if (exact) {
+      return normalizeReply(await equipService.renderDetailReply(exact));
+    }
+    const cands = equipService.searchCandidates(name, { limit: 6 });
+    if (cands.length === 1) {
+      return normalizeReply(await equipService.renderDetailReply(cands[0]));
+    }
+    if (cands.length > 1) {
+      const names = cands.map(c => c.displayTitle || c.title).join('、');
+      return normalizeReply(`未找到全名为「${name}」的装备。相近结果：${names}\n（可发「查询装备 ${name}」按编号选择）`);
+    }
+    return normalizeReply(`未找到与「${name}」相关的装备。`);
+  }
+
   async function handleEquipQuery(rawKeyword, context) {
     const keyword = String(rawKeyword || '').trim();
     if (!keyword) {
-      return normalizeReply('用法：查询装备<装备名>，例如：查询装备莱茵');
+      return normalizeReply('用法：查询装备<关键词或多条件>，例如：查询装备莱茵 或 查询装备 角色系 喷雾 希露');
     }
 
     const candidates = equipService.searchCandidates(keyword, { limit: 30 });
     if (candidates.length === 0) {
-      return normalizeReply(`未找到与「${keyword}」相关的装备。`);
+      return normalizeReply(`未找到与「${keyword}」匹配的装备。`);
     }
     if (candidates.length === 1) {
       pendingSelections.delete(sessionKeyOf(context));
@@ -139,9 +203,334 @@ export function createAssistant(options = {}) {
     return normalizeReply(equipService.renderCandidateListReply(candidates));
   }
 
+  function handleGroupAdminAndTools(rawBody, t, context) {
+    const atUsers = Array.isArray(context.atUsers) ? context.atUsers : [];
+
+    // 1. 入群欢迎 / 退群信息 / 踢人信息 设置（保留原始空格与换行）
+    const welcomeMatch = rawBody.match(/^设置入群欢迎(?:\s+([\s\S]+))?$/);
+    if (welcomeMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置入群欢迎。');
+      const tpl = (welcomeMatch[1] || '').trim();
+      groupAdmin.updateGroupConfig(context.groupId, { welcomeTemplate: tpl });
+      return normalizeReply(tpl ? `已设置本群入群欢迎：${tpl}` : '已关闭本群入群欢迎。');
+    }
+
+    const leaveMatch = rawBody.match(/^设置退群信息(?:\s+([\s\S]+))?$/);
+    if (leaveMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置退群信息。');
+      const tpl = (leaveMatch[1] || '').trim();
+      groupAdmin.updateGroupConfig(context.groupId, { leaveTemplate: tpl });
+      return normalizeReply(tpl ? `已设置本群退群提示：${tpl}` : '已关闭本群退群提示。');
+    }
+
+    const kickMatch = rawBody.match(/^设置踢人信息(?:\s+([\s\S]+))?$/);
+    if (kickMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置踢人信息。');
+      const tpl = (kickMatch[1] || '').trim();
+      groupAdmin.updateGroupConfig(context.groupId, { kickTemplate: tpl });
+      return normalizeReply(tpl ? `已设置本群踢人提示：${tpl}` : '已关闭本群踢人提示。');
+    }
+
+    // 2. 功能开关（启用/禁用禁言、启用/禁用抽签）
+    const toggleMatch = t.match(/^(启用|禁用)(禁言|抽签)$/);
+    if (toggleMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可切换群功能开关。');
+      const enabled = toggleMatch[1] === '启用';
+      const feat = toggleMatch[2];
+      if (feat === '禁言') {
+        groupAdmin.updateGroupConfig(context.groupId, { muteEnabled: enabled });
+      } else {
+        groupAdmin.updateGroupConfig(context.groupId, { rollEnabled: enabled });
+      }
+      return normalizeReply(`已${toggleMatch[1]}本群「${feat}」功能。`);
+    }
+
+    // 3. 快捷禁言：禁言@目标（10分钟）、闭嘴@目标（10秒）、解禁@目标、禁言我（1分钟）
+    if (/^禁言我$/.test(t)) {
+      if (!groupAdmin.getGroupConfig(context.groupId).muteEnabled) return null;
+      if (!context.userId) return normalizeReply('仅在群聊中支持自助禁言。');
+      return normalizeReply({
+        text: '满足你的要求，禁言 1 分钟。',
+        actions: [{ type: 'ban', userId: String(context.userId), duration: 60 }],
+      });
+    }
+
+    if (/^(?:禁言|闭嘴|解禁)$/.test(t) && atUsers.length > 0) {
+      if (!groupAdmin.getGroupConfig(context.groupId).muteEnabled) return null;
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可使用禁言指令。');
+      const duration = t === '禁言' ? 600 : t === '闭嘴' ? 10 : 0;
+      const actions = atUsers.map(qq => ({ type: 'ban', userId: String(qq), duration }));
+      const desc = duration === 0 ? '已解除禁言。' : `已执行禁言（${duration >= 60 ? `${duration / 60} 分钟` : `${duration} 秒`}）。`;
+      return normalizeReply({ text: desc, actions });
+    }
+
+    // 4. 抽签：roll 数字 @目标（或管理员 @全体成员）
+    const rollMatch = t.match(/^roll\s+(\d+)\s*$/i);
+    if (rollMatch && (atUsers.length > 0 || context.atAll || /^roll\s+\d+$/i.test(t))) {
+      const res = groupAdmin.handleRoll({
+        groupId: context.groupId,
+        count: Number(rollMatch[1]),
+        atUsers,
+        atAll: Boolean(context.atAll),
+        groupMemberPool: context.groupMemberPool || [],
+        isAdmin: checkAdmin(context),
+        selfId: context.selfId || '',
+      });
+      return normalizeReply(res);
+    }
+
+    // 5. 掷骰子：数字1d数字2（最多 10 个，最大 9999 面，每人每分钟 1 次）
+    const diceMatch = t.match(/^(\d{1,2})[dD](\d{1,4})$/);
+    if (diceMatch) {
+      const cnt = Number(diceMatch[1]);
+      const faces = Number(diceMatch[2]);
+      if (cnt >= 1 && cnt <= 10 && faces >= 2 && faces <= 9999) {
+        return normalizeReply(
+          groupAdmin.handleDice({
+            groupId: context.groupId,
+            userId: context.userId,
+            diceCount: cnt,
+            faceCount: faces,
+          }),
+        );
+      }
+    }
+
+    return undefined;
+  }
+
+  async function handlePlayerAndSocietyCommands(t, context) {
+    const atUsers = Array.isArray(context.atUsers) ? context.atUsers : [];
+
+    const bindMatch =
+      t.match(/^绑定([A-Za-z\u4e00-\u9fa5]{1,6}\d?)?玩家\s*(\d{3,12})$/i) ||
+      t.match(/^绑定(?:账号)?\s*(?:([A-Za-z\u4e00-\u9fa5]{1,6}\d?)\s+)?(\d{3,12})$/i);
+    if (bindMatch) {
+      const srvRaw = (bindMatch[1] || '').trim();
+      const srvCode = srvRaw ? parseServerAlias(srvRaw) : '';
+      if (srvRaw && !srvCode) {
+        return normalizeReply(`暂未识别区服「${srvRaw}」，支持：国服、混服1、混服2、B服1、B服2、UC服1、UC服2（也可直接发「绑定 ${bindMatch[2]}」自动识别）。`);
+      }
+      try {
+        const rec = await societyService.bindUser({
+          userId: context.userId,
+          qqName: context.senderName || '',
+          groupId: context.groupId,
+          rawId: bindMatch[2],
+          serverHint: srvCode,
+        });
+        const guildPart = rec.guild.name ? `｜社团：${rec.guild.name}` : '';
+        return normalizeReply(`绑定成功：${rec.nickname || rec.uid}（${rec.serverLabel} UID ${rec.uid}${guildPart}）`);
+      } catch (err) {
+        return normalizeReply(`绑定失败：${err.message}`);
+      }
+    }
+
+    if (/^(?:解绑|解绑账号)$/.test(t)) {
+      const removed = societyService.unbindUser({ userId: context.userId, groupId: context.groupId });
+      return normalizeReply(removed ? `已解绑账号：${removed.nickname || removed.uid}` : '你当前未绑定游戏账号。');
+    }
+
+    const proxyBindMatch = t.match(/^代绑\s*(?:([A-Za-z\u4e00-\u9fa5]{1,6}\d?)\s+)?(\d{3,12})$/i);
+    if (proxyBindMatch && atUsers.length > 0) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可代绑他人账号。');
+      const srvCode = proxyBindMatch[1] ? parseServerAlias(proxyBindMatch[1]) : '';
+      try {
+        const rec = await societyService.bindUser({
+          userId: atUsers[0],
+          qqName: '',
+          groupId: context.groupId,
+          rawId: proxyBindMatch[2],
+          serverHint: srvCode,
+        });
+        return normalizeReply(`已为群友绑定：${rec.nickname || rec.uid}（${rec.serverLabel} UID ${rec.uid}）`);
+      } catch (err) {
+        return normalizeReply(`代绑失败：${err.message}`);
+      }
+    }
+
+    const batchAddMatch = t.match(/^(?:添加团员|导入团员)\s*([\s\S]+)$/);
+    if (batchAddMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可批量添加团员。');
+      const rawTokens = batchAddMatch[1].split(/[\s,，;；、]+/).filter(Boolean);
+      let srvHint = '';
+      if (rawTokens.length > 1 && parseServerAlias(rawTokens[0])) {
+        srvHint = parseServerAlias(rawTokens.shift());
+      }
+      try {
+        const { added, failed } = await societyService.addGroupMembers({
+          groupId: context.groupId,
+          rawIds: rawTokens,
+          serverHint: srvHint,
+        });
+        const parts = [`已成功录入 ${added.length} 名团员`];
+        if (added.length > 0) {
+          parts.push(`（${added.slice(0, 8).map(r => r.nickname || r.uid).join('、')}${added.length > 8 ? '…' : ''}）`);
+        }
+        if (failed.length > 0) {
+          parts.push(`\n失败 ${failed.length} 条：${failed.slice(0, 3).map(f => `${f.id}(${f.reason})`).join('；')}`);
+        }
+        return normalizeReply(parts.join(''));
+      } catch (err) {
+        return normalizeReply(err.message);
+      }
+    }
+
+    const removeMemberMatch = t.match(/^移除团员\s*(.*)$/);
+    if (removeMemberMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可移除团员。');
+      const targetKey = atUsers[0] || removeMemberMatch[1].trim();
+      if (!targetKey) return normalizeReply('用法：移除团员 <UID或@群友>');
+      const removed = societyService.removeGroupMember({
+        groupId: context.groupId,
+        targetUidOrQq: targetKey,
+      });
+      return normalizeReply(removed ? `已从本群社团名单移除：${removed.nickname || removed.uid}` : `未在本群名单中找到「${targetKey}」。`);
+    }
+
+    const battleDetailMatch = t.match(/^(?:团战明细|查询团战)(?:\s+([\s\S]*))?$/);
+    if (battleDetailMatch) {
+      let rest = String(battleDetailMatch[1] || '').trim();
+      let matchIdx = 0;
+      const idxTag = rest.match(/(?:^|\s)#?([1-4])$/);
+      if (idxTag && (rest.startsWith('#') || rest.includes(' #'))) {
+        matchIdx = Number(idxTag[1]) - 1;
+        rest = rest.slice(0, idxTag.index).trim();
+      }
+      const target = societyService.resolveBoundTarget({
+        userId: context.userId,
+        atUsers,
+        argText: rest,
+        groupId: context.groupId,
+      });
+      if (target.error) return normalizeReply(target.error);
+      try {
+        const rec = await societyService.fetchFullPlayerRecord(target.uid, target.server);
+        const png = renderBattleDetailCard(rec, matchIdx);
+        const cur = rec.battles[matchIdx] || rec.battles[0];
+        const fallback = cur
+          ? `【${rec.nickname} 团战明细】对阵 ${cur.opponentName}（${cur.mapName}）贡献 ${cur.totalRatePct}%（${cur.hits.length}刀）\n` +
+            cur.hits.map(h => `#${h.index} ${h.enterText} ${h.pointLabel} ${h.passSec}s ${h.ratePct}%`).join('\n')
+          : `${rec.nickname} 暂无近期团战记录。`;
+        return normalizeReply(pngOrFallbackText(png, fallback));
+      } catch (err) {
+        return normalizeReply(`查询团战明细失败：${err.message}`);
+      }
+    }
+
+    const stageDetailMatch = t.match(/^(?:团本明细|查询团本)(?:\s+([\s\S]*))?$/);
+    if (stageDetailMatch) {
+      const rest = String(stageDetailMatch[1] || '').trim();
+      const target = societyService.resolveBoundTarget({
+        userId: context.userId,
+        atUsers,
+        argText: rest,
+        groupId: context.groupId,
+      });
+      if (target.error) return normalizeReply(target.error);
+      try {
+        const rec = await societyService.fetchFullPlayerRecord(target.uid, target.server);
+        const png = renderLevelDetailCard(rec);
+        const fallback =
+          `【${rec.nickname} 团本明细】${rec.stage.mapName} 总贡献 ${rec.stage.totalRatePct}%（${rec.stage.hits.length}刀）\n` +
+          rec.stage.hits.map(h => `#${h.index} ${h.enterText} ${h.stageLabel} ${h.ratePct}%`).join('\n');
+        return normalizeReply(pngOrFallbackText(png, fallback));
+      } catch (err) {
+        return normalizeReply(`查询团本明细失败：${err.message}`);
+      }
+    }
+
+    const societyMatch =
+      t.match(/^查询社团(?:\s*#\s*(团本|团战))?$/) ||
+      t.match(/^(团本|团战)统计$/);
+    if (societyMatch) {
+      const modeWord = societyMatch[1] || '团本';
+      const sortBy = modeWord === '团战' ? 'battle' : 'stage';
+      try {
+        const report = await societyService.queryGroupSocietyReport({
+          groupId: context.groupId,
+          sortBy,
+        });
+        if (report.empty) {
+          return normalizeReply(
+            '本群暂未登记任何团员账号。\n· 群友可发送「绑定 <游戏UID>」自助登记\n· 管理员可发送「添加团员 <UID1> <UID2> …」批量录入',
+          );
+        }
+        const png = renderSocietyRosterCard(report);
+        const fallback =
+          `【${report.guildName}】团本排行:${report.stageRank || '-'} 团战排行:${report.battleRank || '-'}\n` +
+          report.rows
+            .map(r => (r.ok ? `${r.nickname}(${r.uid}) 团本:${r.stagePctText} 团战:${r.battlePctText}` : `${r.nickname}(${r.uid}) ${r.errorShort}`))
+            .join('\n');
+        return normalizeReply(pngOrFallbackText(png, fallback));
+      } catch (err) {
+        return normalizeReply(`查询社团失败：${err.message}`);
+      }
+    }
+
+    let playerTarget = null;
+    if (/^查询自己$/.test(t) || (/^查询$/.test(t) && atUsers.length > 0)) {
+      playerTarget = societyService.resolveBoundTarget({
+        userId: context.userId,
+        atUsers: /^查询自己$/.test(t) ? [] : atUsers,
+        groupId: context.groupId,
+      });
+    } else {
+      const pMatch = t.match(/^查询([A-Za-z\u4e00-\u9fa5]{1,6}\d?)?玩家\s*(\d{3,12})$/i);
+      if (pMatch) {
+        const srvRaw = (pMatch[1] || '').trim();
+        const srvCode = srvRaw ? parseServerAlias(srvRaw) : '';
+        if (srvRaw && !srvCode) {
+          return normalizeReply(`暂未识别区服「${srvRaw}」，可直接发送「查询玩家${pMatch[2]}」自动识别。`);
+        }
+        playerTarget = { uid: pMatch[2], server: srvCode };
+      }
+    }
+
+    if (playerTarget) {
+      if (playerTarget.error) return normalizeReply(playerTarget.error);
+      try {
+        const rec = await societyService.fetchFullPlayerRecord(playerTarget.uid, playerTarget.server);
+        const png = renderPlayerRecordCard(rec);
+        const fallback = `${rec.nickname}（${rec.serverLabel} UID ${rec.uid}）LV.${rec.level}｜社团：${rec.guild.name || '-'}｜团本 ${rec.stage.totalRatePct}%｜最新团战 ${rec.battles[0]?.totalRatePct || '0.0'}%`;
+        return normalizeReply(pngOrFallbackText(png, fallback));
+      } catch (err) {
+        return normalizeReply(`查询失败：${err.message}`);
+      }
+    }
+
+    return undefined;
+  }
+
+  function handleGroupNotice(event = {}) {
+    if (event.noticeType === 'group_increase') {
+      return normalizeReply(
+        groupAdmin.buildMemberIncreaseReply({
+          groupId: event.groupId,
+          userId: event.userId,
+          userName: event.userName,
+        }),
+      );
+    }
+    if (event.noticeType === 'group_decrease') {
+      return normalizeReply(
+        groupAdmin.buildMemberDecreaseReply({
+          groupId: event.groupId,
+          subType: event.subType,
+          userId: event.userId,
+          userName: event.userName,
+          operatorId: event.operatorId,
+          operatorName: event.operatorName,
+        }),
+      );
+    }
+    return null;
+  }
+
   async function handleMessage(rawText, context = {}) {
     const trimmed = String(rawText || '').trim();
-    if (!trimmed) return null;
+    const atUsers = Array.isArray(context.atUsers) ? context.atUsers : [];
+    if (!trimmed && atUsers.length === 0 && !context.atAll) return null;
 
     let body = trimmed;
     let hasPrefix = false;
@@ -161,7 +550,6 @@ export function createAssistant(options = {}) {
     if (!t) return null;
 
     // 0. 群聊自定义规则管理（有人发[关键词]A你回B / 不再回复[关键词]A / 自定义列表）
-    // 必须最先判断，否则修改或删除已存在的关键词规则时会被旧规则自身拦截
     const ruleCmd = parseRuleCommand(t);
     if (ruleCmd) {
       if (ruleCmd.action === 'list') {
@@ -203,7 +591,7 @@ export function createAssistant(options = {}) {
       }
     }
 
-    // 1. 装备查询 1 分钟内的编号选择（如直接发 "2"）
+    // 1. 装备查询 1 分钟内的编号选择
     if (!hasPrefix && /^\d{1,2}$/.test(t)) {
       const now = nowFn();
       const sKey = sessionKeyOf(context);
@@ -223,7 +611,7 @@ export function createAssistant(options = {}) {
       return null;
     }
 
-    // 2. 公开菜单「群指令」与隐藏管理员指令「刷新攻略」（受保护，不被自定义关键词劫持）
+    // 2. 公开菜单「群指令」与隐藏管理员指令「刷新攻略」
     if (/^群指令$/i.test(t) || ((hasPrefix || context.mentioned) && /^(?:群指令|help|帮助|指令)$/i.test(t))) {
       return normalizeReply(buildGroupHelpText(context.groupId));
     }
@@ -248,7 +636,13 @@ export function createAssistant(options = {}) {
       );
     }
 
-    // 3. 精确自定义指令（群内「有人发A你回B」优先，其次本地 guild-data/ 同名图与 commands.json）
+    // 3. 群管理设置、禁言与抽签骰子
+    const adminToolReply = handleGroupAdminAndTools(body, t, context);
+    if (adminToolReply !== undefined) {
+      return adminToolReply;
+    }
+
+    // 4. 精确自定义指令（群内「有人发A你回B」优先，其次本地 guild-data/）
     const exactChatHit = customRules.matchExact(context.groupId, t);
     if (exactChatHit) {
       return normalizeReply(exactChatHit);
@@ -258,19 +652,35 @@ export function createAssistant(options = {}) {
       return normalizeReply(customFileHit);
     }
 
-    // 4. 查询装备<装备名>（放在包含匹配前，避免设了装备名关键词后无法查该装备图鉴卡）
+    // 5. 账号绑定、玩家战绩卡、团战/团本逐刀明细与全团统计长图
+    const societyReply = await handlePlayerAndSocietyCommands(t, context);
+    if (societyReply !== undefined) {
+      return societyReply;
+    }
+
+    // 6. 图鉴系列指令：装备卡 <全名> / 查询装备 <关键词或多条件> / 查询up <装备名>
+    const cardMatch = t.match(/^装备卡\s*(.+)$/);
+    if (cardMatch) {
+      return handleEquipCardDirect(cardMatch[1]);
+    }
+
     const equipMatch = t.match(/^查询装备\s*(.+)$/);
     if (equipMatch) {
       return handleEquipQuery(equipMatch[1], context);
     }
 
-    // 5. 关键词包含匹配规则（群内「有人发关键词A你回B」，可覆盖垃圾屋、星灵配装等公共攻略）
+    const upMatch = t.match(/^查询\s*up\s*(.+)$/i);
+    if (upMatch) {
+      return normalizeReply(await upService.queryUpHistory(upMatch[1]));
+    }
+
+    // 7. 关键词包含匹配规则
     const keywordChatHit = customRules.matchKeyword(context.groupId, t);
     if (keywordChatHit) {
       return normalizeReply(keywordChatHit);
     }
 
-    // 6. 社区公开攻略：垃圾屋推荐表、节奏榜、使魔link、割草搭配、祈愿解析、装备测评
+    // 8. 社区公开攻略
     if (/^(?:垃圾屋|共鸣屋)(?:推荐|推荐表|兑换表)?$/.test(t)) {
       return normalizeReply(await guideService.formatMiyousheTopicReply('trash'));
     }
@@ -291,7 +701,7 @@ export function createAssistant(options = {}) {
       return normalizeReply(await guideService.formatReviewReply((reviewMatch[1] || '').trim()));
     }
 
-    // 7. 12 星灵配装图
+    // 9. 12 星灵配装图
     if (/^(?:配装|配装表|星灵配装|星灵配装表|配装列表)$/.test(t)) {
       return normalizeReply(await guideService.formatBuildReply(''));
     }
@@ -310,10 +720,14 @@ export function createAssistant(options = {}) {
   return {
     store,
     customRules,
+    groupAdmin,
+    societyService,
     miyousheService,
     equipService,
+    upService,
     guideService,
     handleMessage,
+    handleGroupNotice,
     get helpText() {
       return buildGroupHelpText();
     },

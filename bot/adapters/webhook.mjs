@@ -62,6 +62,8 @@ export function startWebhookAdapter({ assistant, config }) {
           userId: payload.userId ? String(payload.userId) : '',
           groupId,
           senderRole: String(payload.senderRole || payload.role || ''),
+          senderName: String(payload.senderName || ''),
+          atUsers: Array.isArray(payload.atUsers) ? payload.atUsers.map(String) : [],
           images: Array.isArray(payload.images) ? payload.images : [],
           adapter: 'webhook',
         });

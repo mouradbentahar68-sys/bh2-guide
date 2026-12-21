@@ -60,6 +60,7 @@ export function getConfig() {
     miyousheAuthorName: process.env.MIYOUSHE_AUTHOR_NAME || '攻略组崩崩泥头车',
     miyousheTrashUid: process.env.MIYOUSHE_TRASH_UID || '76011512',
     miyousheTrashName: process.env.MIYOUSHE_TRASH_NAME || '旗鱼Rkmydca',
+    miyousheCookie: process.env.MIYOUSHE_COOKIE || '',
     guildDataDir,
     botAdapter: (process.env.BOT_ADAPTER || 'cli').toLowerCase(),
     botPrefix: process.env.BOT_PREFIX ?? '',

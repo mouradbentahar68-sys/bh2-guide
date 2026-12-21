@@ -12,6 +12,19 @@ const RESERVED_TRIGGERS = new Set([
   '自定义列表',
   '回复列表',
   '关键词列表',
+  '查询自己',
+  '查询社团',
+  '团战统计',
+  '团本统计',
+  '团战明细',
+  '团本明细',
+  '解绑',
+  '解绑账号',
+  '禁言我',
+  '启用禁言',
+  '禁用禁言',
+  '启用抽签',
+  '禁用抽签',
 ]);
 
 function detectImageExt(buf) {
@@ -100,6 +113,7 @@ export function isAdminCandidateText(rawText) {
   const t = String(rawText || '').trim().replace(/^[/#]/, '').trim();
   if (!t) return false;
   if (/^(?:刷新攻略|重载攻略)$/i.test(t)) return true;
+  if (/^(?:代绑|添加团员|导入团员|移除团员|设置入群欢迎|设置退群信息|设置踢人信息|启用禁言|禁用禁言|启用抽签|禁用抽签|禁言(?!我)|闭嘴|解禁|roll\s)/i.test(t)) return true;
   const cmd = parseRuleCommand(t);
   return Boolean(cmd && (cmd.action === 'upsert' || cmd.action === 'delete'));
 }

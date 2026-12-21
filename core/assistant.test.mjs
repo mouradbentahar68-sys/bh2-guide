@@ -92,7 +92,6 @@ test('核心公开指令：群指令菜单（隐藏刷新攻略）、12星灵、
   assert.equal(await assistant.handleMessage('今天水瓶打得好爽'), null);
   assert.equal(await assistant.handleMessage('刚去垃圾屋逛了一圈'), null);
   assert.equal(await assistant.handleMessage('2'), null);
-  assert.equal(await assistant.handleMessage('装备卡七海千秋'), null);
   assert.equal(await assistant.handleMessage('公主十连'), null);
 
   // 2. 「群指令」不展示管理员专用的「刷新攻略」
@@ -304,19 +303,238 @@ test('群内对话式自定义规则：有人发[关键词]A你回B（支持附�
   }
 });
 
+test('账号绑定、玩家资料卡、团战/团本逐刀明细与全团统计长图', async () => {
+  const tempGuildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh2-society-test-'));
+  try {
+    const mockFetch = async url => {
+      const u = new URL(url);
+      const roleId = u.searchParams.get('role_id');
+      const srv = u.searchParams.get('server');
+      if (u.pathname.endsWith('/getGameRecordCard')) {
+        return { async json() { return { retcode: 0, data: { list: [] } }; } };
+      }
+      if (srv !== 'gf01' || (roleId !== '59367354' && roleId !== '59956221')) {
+        return { async json() { return { retcode: 1008, message: '用户信息不匹配', data: null }; } };
+      }
+      if (u.pathname.endsWith('/index')) {
+        return {
+          async json() {
+            return {
+              retcode: 0,
+              data: {
+                role: { nickname: roleId === '59367354' ? '睡不饱的Neri' : '米川文枝', region: 'gf01', level: 560 },
+                stats: { vip_level: 9, play_time: 360000, achieve_count: 377, post_rate: 4446, pet_count: 94, emblem_count: 80, handbook_count: 1823 },
+              },
+            };
+          },
+        };
+      }
+      return {
+        async json() {
+          return {
+            retcode: 0,
+            data: {
+              profile: {
+                id: 33,
+                name: '鹿娘园',
+                battle_info: {
+                  season_id: 18,
+                  rank: 1,
+                  point: 2900,
+                  win_count: 7,
+                  history: [
+                    {
+                      name1: '鹿娘园',
+                      name2: '紫苑',
+                      id1: 33,
+                      id2: 64605,
+                      endtime: 1797688800,
+                      map_name: '普通模式（九图）',
+                      contribute: roleId === '59367354' ? 100 : 0,
+                      history: roleId === '59367354'
+                        ? [{ enter_time: 180, level_id: 1413, pass_time: 15, contribute_rate: 50 }, { enter_time: 214, level_id: 1413, pass_time: 16, contribute_rate: 50 }]
+                        : [],
+                    },
+                  ],
+                },
+                level_info: {
+                  begin_time: 1797076800,
+                  end_time: 1797076883,
+                  rank: 2,
+                  map_name: '雷电芽衣（特殊）',
+                  contribute: 186,
+                  history: [{ enter_time: 18, level_id: 6591, pass_time: 0, contribute_rate: 39 }],
+                  exists_data: true,
+                },
+              },
+            },
+          };
+        },
+      };
+    };
+
+    const assistant = createAssistant({
+      root: PROJECT_ROOT,
+      guildDataDir: tempGuildDir,
+      miyousheService: createMockMiyoushe(),
+      miyousheCookie: 'ltuid=1; ltoken=mock;',
+      societyFetch: mockFetch,
+    });
+
+    const ownerCtx = { adapter: 'onebot', groupId: '777', userId: '1001', senderRole: 'owner', senderName: 'Neri团长' };
+    const memberCtx = { adapter: 'onebot', groupId: '777', userId: '1002', senderRole: 'member', senderName: '团员B' };
+
+    // 1. 绑定国服玩家59367354 + 自动探测区服绑定 59956221
+    const bind1 = await assistant.handleMessage('绑定国服玩家59367354', ownerCtx);
+    assert.match(bind1.text, /绑定成功：睡不饱的Neri.*鹿娘园/);
+
+    const bind2 = await assistant.handleMessage('绑定 59956221', memberCtx);
+    assert.match(bind2.text, /绑定成功：米川文枝/);
+
+    // 2. 查询自己 & 查询 @群友
+    const selfCard = await assistant.handleMessage('查询自己', ownerCtx);
+    assert.ok(selfCard.images.length === 1 || /睡不饱的Neri/.test(selfCard.text));
+
+    const atCard = await assistant.handleMessage('查询', { ...ownerCtx, atUsers: ['1002'] });
+    assert.ok(atCard.images.length === 1 || /米川文枝/.test(atCard.text));
+
+    // 3. 团战明细 & 团本明细
+    const battleDetail = await assistant.handleMessage('团战明细', ownerCtx);
+    assert.ok(battleDetail.images.length === 1 || /C点/.test(battleDetail.text));
+
+    const stageDetail = await assistant.handleMessage('团本明细 @团员', { ...ownerCtx, atUsers: ['1001'] });
+    assert.ok(stageDetail.images.length === 1 || /第1关/.test(stageDetail.text));
+
+    // 4. 查询社团 & 查询社团#团战
+    const rosterStage = await assistant.handleMessage('查询社团', memberCtx);
+    assert.ok(rosterStage.images.length === 1 || /鹿娘园/.test(rosterStage.text));
+
+    const rosterBattle = await assistant.handleMessage('查询社团#团战', memberCtx);
+    assert.ok(rosterBattle.images.length === 1 || /鹿娘园/.test(rosterBattle.text));
+  } finally {
+    fs.rmSync(tempGuildDir, { recursive: true, force: true });
+  }
+});
+
+test('图鉴增强（装备卡直出、多条件组合搜、查询UP）与群管抽签工具（迎新退群、禁言、roll与骰子）', async () => {
+  const tempGuildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh2-pack12-test-'));
+  let clock = 5_000_000;
+  try {
+    const assistant = createAssistant({
+      root: PROJECT_ROOT,
+      guildDataDir: tempGuildDir,
+      miyousheService: createMockMiyoushe(),
+      now: () => clock,
+      random: () => 0.4,
+      upCacheFile: path.join(tempGuildDir, 'up-mock.json'),
+      upFetch: async url => ({
+        ok: true,
+        async json() {
+          if (url.endsWith('/high')) {
+            return [{ startTime: '2026-10-01 00:00:00', endTime: '2026-10-07 23:59:59', data: ['莱茵的清算', '空想星灵·水瓶'] }];
+          }
+          return [];
+        },
+      }),
+    });
+
+    const adminCtx = { adapter: 'onebot', groupId: '8001', userId: '1001', selfId: '9999', senderRole: 'admin' };
+    const userCtx = { adapter: 'onebot', groupId: '8001', userId: '2001', selfId: '9999', senderRole: 'member' };
+
+    // 1. 装备卡 <全名> 直出图鉴卡
+    const directCard = await assistant.handleMessage('装备卡 莱茵的清算', userCtx);
+    assert.ok(directCard);
+    assert.ok(directCard.images.length === 1 || /莱茵的清算/.test(directCard.text));
+
+    // 2. 查询装备 系列名 + 类型 + 关键词 多条件组合搜索
+    const multiSearch = await assistant.handleMessage('查询装备 角色系 喷雾 莱茵', userCtx);
+    assert.ok(multiSearch);
+    assert.ok(multiSearch.images.length === 1 || /莱茵/.test(multiSearch.text));
+
+    // 3. 查询up <装备名>
+    const upReply = await assistant.handleMessage('查询up 莱茵的清算', userCtx);
+    assert.ok(upReply);
+    assert.ok(upReply.images.length === 1 || /公主祈愿/.test(upReply.text));
+
+    // 4. 入群欢迎 / 退群信息 / 踢人信息 模板展开（支持真实 $at 段）
+    await assistant.handleMessage('设置入群欢迎 欢迎$at($qq)加入，$name请看群公告~', adminCtx);
+    const welcome = assistant.handleGroupNotice({
+      noticeType: 'group_increase',
+      groupId: '8001',
+      userId: '3005',
+      userName: '新团员',
+    });
+    assert.equal(welcome.text, '欢迎@3005(3005)加入，新团员请看群公告~');
+    assert.ok(welcome.segments.some(s => s.type === 'at' && s.data.qq === '3005'));
+
+    await assistant.handleMessage('设置退群信息 $name($qq)离开了本群', adminCtx);
+    const leave = assistant.handleGroupNotice({
+      noticeType: 'group_decrease',
+      subType: 'leave',
+      groupId: '8001',
+      userId: '3005',
+      userName: '新团员',
+    });
+    assert.equal(leave.text, '新团员(3005)离开了本群');
+
+    await assistant.handleMessage('设置踢人信息 $name($qq)被$at移出群聊', adminCtx);
+    const kick = assistant.handleGroupNotice({
+      noticeType: 'group_decrease',
+      subType: 'kick',
+      groupId: '8001',
+      userId: '3005',
+      userName: '新团员',
+      operatorId: '1001',
+      operatorName: '管理员A',
+    });
+    assert.ok(kick.segments.some(s => s.type === 'at' && s.data.qq === '1001'));
+
+    // 5. 禁言 / 闭嘴 / 禁言我 与 开关
+    const selfBan = await assistant.handleMessage('禁言我', userCtx);
+    assert.deepEqual(selfBan.actions, [{ type: 'ban', userId: '2001', duration: 60 }]);
+
+    const adminBan = await assistant.handleMessage('禁言', { ...adminCtx, atUsers: ['2001'] });
+    assert.deepEqual(adminBan.actions, [{ type: 'ban', userId: '2001', duration: 600 }]);
+
+    const adminShut = await assistant.handleMessage('闭嘴', { ...adminCtx, atUsers: ['2001'] });
+    assert.deepEqual(adminShut.actions, [{ type: 'ban', userId: '2001', duration: 10 }]);
+
+    await assistant.handleMessage('禁用禁言', adminCtx);
+    assert.equal(await assistant.handleMessage('禁言我', userCtx), null);
+
+    // 6. roll 抽签与 3d6 掷骰子（含 1 分钟冷却）
+    const rolled = await assistant.handleMessage('roll 1', { ...userCtx, atUsers: ['2001', '2002', '2003'] });
+    assert.match(rolled.text, /3 选 1/);
+    assert.ok(rolled.segments.some(s => s.type === 'at'));
+
+    const dice1 = await assistant.handleMessage('3d6', userCtx);
+    assert.match(dice1.text, /3d6 投掷结果/);
+    const diceCool = await assistant.handleMessage('3d6', userCtx);
+    assert.match(diceCool.text, /冷却中/);
+    clock += 61_000;
+    const dice2 = await assistant.handleMessage('1d100', userCtx);
+    assert.match(dice2.text, /1d100 投掷结果/);
+  } finally {
+    fs.rmSync(tempGuildDir, { recursive: true, force: true });
+  }
+});
+
 test('OneBot v11 消息解析与 Webhook 适配器验证', async () => {
   assert.deepEqual(
     extractOneBotMessage({
       self_id: 123,
-      sender: { role: 'admin' },
-      raw_message: '[CQ:reply,id=99][CQ:at,qq=123] 有人发关键词测试你回[CQ:image,file=a.png,url=http://127.0.0.1:3001/file/a.png]',
+      sender: { role: 'admin', card: '群管A' },
+      raw_message: '[CQ:reply,id=99][CQ:at,qq=123][CQ:at,qq=456] 有人发关键词测试你回[CQ:image,file=a.png,url=http://127.0.0.1:3001/file/a.png]',
     }),
     {
       text: '有人发关键词测试你回',
       mentioned: true,
+      atAll: false,
       images: [{ url: 'http://127.0.0.1:3001/file/a.png', file: 'a.png' }],
+      atUsers: ['456'],
       replyMessageId: '99',
       senderRole: 'admin',
+      senderName: '群管A',
     },
   );
   const built = buildOneBotReplySegments({ text: '', images: [{ mime: 'image/png', base64: 'AAAA' }] });

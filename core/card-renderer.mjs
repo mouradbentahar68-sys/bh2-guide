@@ -3,16 +3,7 @@ import { execFileSync } from 'node:child_process';
 const FONT_STACK = 'PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, Microsoft YaHei, sans-serif';
 const NO_LINE_START = new Set('，。；：、！？）)%」』,.;:!?'.split(''));
 const NUM_RE = /[+\-]?\d+(?:\.\d+)?%?(?:\([^)]*\))?%?/g;
-
-const RARITY_RING = {
-  1: '#a7adbb',
-  2: '#7fbf8e',
-  3: '#5aa6e0',
-  4: '#a678e6',
-  5: '#f0a63a',
-  6: '#ef6b5b',
-  7: '#e5487f',
-};
+const WRAP_TOKEN_RE = /[+\-]?\d+(?:\.\d+)?%?(?:\([^)\n]{1,16}\))?%?|[A-Za-z0-9_./+\-]+|./gu;
 
 const TYPE_LABELS = {
   weapon: '武器',
@@ -28,6 +19,15 @@ const DAMAGE_LABELS = {
   power: '雷电',
   light: '能量',
   poison: '毒素',
+};
+
+const DAMAGE_COLORS = {
+  physic: '#8c95a6',
+  fire: '#e86343',
+  snow: '#4aa3df',
+  power: '#9b5de5',
+  light: '#e5a93b',
+  poison: '#4caf73',
 };
 
 let rsvgAvailable = null;
@@ -54,7 +54,7 @@ export function svgToPng(svgString) {
   }
 }
 
-function escXml(str) {
+export function escXml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -87,9 +87,7 @@ function tokenVisualWidth(tok, fontSize) {
   return sum;
 }
 
-const WRAP_TOKEN_RE = /[+\-]?\d+(?:\.\d+)?%?(?:\([^)\n]{1,16}\))?%?|[A-Za-z0-9_./+\-]+|./gu;
-
-function wrapTextLines(text, fontSize, maxWidth) {
+export function wrapTextLines(text, fontSize, maxWidth) {
   const lines = [];
   for (const para of String(text || '').split('\n')) {
     if (!para) {
@@ -134,7 +132,7 @@ function highlightNumbersXml(line) {
   let last = 0;
   for (const m of line.matchAll(NUM_RE)) {
     if (m.index > last) out += escXml(line.slice(last, m.index));
-    out += `<tspan fill="#2680eb" font-weight="700">${escXml(m[0])}</tspan>`;
+    out += `<tspan fill="#3a92d8" font-weight="700">${escXml(m[0])}</tspan>`;
     last = m.index + m[0].length;
   }
   if (last < line.length) out += escXml(line.slice(last));
@@ -144,11 +142,93 @@ function highlightNumbersXml(line) {
 function starPolygonPoints(cx, cy, r) {
   const pts = [];
   for (let i = 0; i < 10; i++) {
-    const rad = i % 2 ? r * 0.46 : r;
+    const rad = i % 2 ? r * 0.5 : r;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     pts.push(`${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`);
   }
   return pts.join(' ');
+}
+
+/**
+ * 崩坏2 图鉴底纹（暖白底 + 淡星盘法阵圆环与十字微纹 + 斜纹色带 defs）
+ */
+export function buildBh2CanvasDefsAndBg(W, H) {
+  const crosses = [];
+  for (let gx = 28; gx < W; gx += 64) {
+    for (let gy = 28; gy < H; gy += 64) {
+      crosses.push(
+        `<path d="M${gx - 3},${gy - 3} L${gx + 3},${gy + 3} M${gx + 3},${gy - 3} L${gx - 3},${gy + 3}" stroke="#e7e4dc" stroke-width="1.1" opacity="0.55"/>`,
+      );
+    }
+  }
+  const rx = W - 60;
+  const ry = 56;
+  const lx = 44;
+  const ly = H - 48;
+
+  return `<defs>
+    <pattern id="bh2-hatch-blue" width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#ebf3fa"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#d5e6f5" stroke-width="3.2"/>
+    </pattern>
+    <pattern id="bh2-hatch-gold" width="8" height="8" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#faefe0"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#f2dec0" stroke-width="3.2"/>
+    </pattern>
+  </defs>
+  <rect width="${W}" height="${H}" rx="18" fill="#fcfbf8"/>
+  <g pointer-events="none">
+    ${crosses.join('\n    ')}
+    <circle cx="${rx}" cy="${ry}" r="168" fill="none" stroke="#cbe0e8" stroke-width="1.4" opacity="0.55"/>
+    <circle cx="${rx}" cy="${ry}" r="132" fill="none" stroke="#f1d5a7" stroke-width="8" opacity="0.24"/>
+    <circle cx="${rx}" cy="${ry}" r="96" fill="none" stroke="#c8dce8" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.6"/>
+    <line x1="${rx - 190}" y1="${ry + 110}" x2="${rx + 30}" y2="${ry - 40}" stroke="#d5e4ec" stroke-width="1.1" opacity="0.55"/>
+    <circle cx="${rx - 114}" cy="${ry + 66}" r="22" fill="#fcfbf8" stroke="#c9dde8" stroke-width="1.5" opacity="0.7"/>
+    <circle cx="${rx - 114}" cy="${ry + 66}" r="12" fill="none" stroke="#d5e5ee" stroke-width="1.2" opacity="0.7"/>
+    <circle cx="${lx}" cy="${ly}" r="136" fill="none" stroke="#e8decb" stroke-width="1.3" opacity="0.5"/>
+    <circle cx="${lx}" cy="${ly}" r="98" fill="none" stroke="#cde1e8" stroke-width="6" opacity="0.22"/>
+  </g>`;
+}
+
+/**
+ * 斜切条纹技能标题横幅
+ */
+export function buildSkillBannerSvg({ x, y, width, title, badgeText = '', elementIconBuf = null, gold = false }) {
+  const h = 38;
+  const slant = 14;
+  const barColor = gold ? '#e59a2e' : '#4da1e6';
+  const fillPat = gold ? 'url(#bh2-hatch-gold)' : 'url(#bh2-hatch-blue)';
+  const titleColor = gold ? '#c97512' : '#eb9126';
+
+  const poly = `${x + 5},${y} ${x + width},${y} ${x + width - slant},${y + h} ${x + 5},${y + h}`;
+  const els = [
+    `<polygon points="${poly}" fill="${fillPat}"/>`,
+    `<rect x="${x}" y="${y}" width="5" height="${h}" fill="${barColor}"/>`,
+    `<text x="${x + 16}" y="${y + 27}" fill="${titleColor}" font-family="${FONT_STACK}" font-size="22" font-weight="800">${escXml(title)}</text>`,
+  ];
+
+  const titleW = tokenVisualWidth(title, 22);
+  let cursorX = x + 24 + titleW;
+
+  if (elementIconBuf) {
+    const b64 = elementIconBuf.toString('base64');
+    els.push(`<image x="${cursorX.toFixed(1)}" y="${y + 7}" width="24" height="24" href="data:image/png;base64,${b64}"/>`);
+    cursorX += 30;
+  } else if (badgeText) {
+    els.push(`<text x="${(x + width - slant - 12).toFixed(1)}" y="${y + 26}" text-anchor="end" fill="#7c8b9e" font-family="${FONT_STACK}" font-size="18" font-weight="700">${escXml(badgeText)}</text>`);
+  }
+  return els.join('\n  ');
+}
+
+function inferWeaponSubLabel(item) {
+  const base = item.part || item.baseType || TYPE_LABELS[item.type] || item.type || '';
+  if (item.part) return item.part;
+  if (item.baseType === '喷雾') {
+    const firstSkill = cleanSkillText(item.skills?.[0]?.maxLvDesc || item.skills?.[0]?.desc || '');
+    if (/^激活时/.test(firstSkill)) return '喷雾-激活';
+    if (/蓄力/.test(firstSkill)) return '喷雾-蓄力';
+  }
+  return base;
 }
 
 /**
@@ -157,113 +237,131 @@ function starPolygonPoints(cx, cy, r) {
 export function renderCandidateListCard(candidates, { maxDisplay = 30 } = {}) {
   const items = candidates.slice(0, maxDisplay);
   const twoCols = items.length > 12;
-  const W = twoCols ? 920 : 620;
-  const PAD_X = 44;
+  const W = twoCols ? 760 : 480;
+  const PAD_X = 34;
   const rows = twoCols ? Math.ceil(items.length / 2) : items.length;
-  const ROW_H = 48;
-  const HEADER_H = 100;
-  const FOOTER_H = 106;
+  const ROW_H = 42;
+  const HEADER_H = 84;
+  const FOOTER_H = 92;
   const H = HEADER_H + rows * ROW_H + FOOTER_H;
-  const colW = twoCols ? (W - PAD_X * 2 - 28) / 2 : (W - PAD_X * 2);
+  const colW = twoCols ? (W - PAD_X * 2 - 24) / 2 : W - PAD_X * 2;
 
   const itemEls = items.map((item, idx) => {
     const col = twoCols ? Math.floor(idx / rows) : 0;
-    const row = twoCols ? (idx % rows) : idx;
-    const x = PAD_X + col * (colW + 28);
-    const y = HEADER_H + row * ROW_H + 32;
+    const row = twoCols ? idx % rows : idx;
+    const x = PAD_X + col * (colW + 24);
+    const y = HEADER_H + row * ROW_H + 26;
     const label = `${idx + 1}. ${item.displayTitle || item.title}`;
-    const maxChars = twoCols ? 15 : 21;
+    const maxChars = twoCols ? 14 : 18;
     const clipped = [...label].length > maxChars ? [...label].slice(0, maxChars - 1).join('') + '…' : label;
-    return `<text x="${x}" y="${y}" fill="#61a8ff" font-family="${FONT_STACK}" font-size="28" font-weight="700">${escXml(clipped)}</text>`;
+    return `<text x="${x}" y="${y}" fill="#61a8ff" font-family="${FONT_STACK}" font-size="24" font-weight="700">${escXml(clipped)}</text>`;
   });
 
-  const fy = HEADER_H + rows * ROW_H + 36;
+  const fy = HEADER_H + rows * ROW_H + 30;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <rect width="${W}" height="${H}" rx="24" fill="#1e2027"/>
-  <text x="${PAD_X}" y="66" fill="#f3f5f9" font-family="${FONT_STACK}" font-size="36" font-weight="800">装备查询</text>
+  <rect width="${W}" height="${H}" rx="18" fill="#21232a"/>
+  <text x="${PAD_X}" y="54" fill="#f3f5f9" font-family="${FONT_STACK}" font-size="30" font-weight="800">装备查询</text>
   ${itemEls.join('\n  ')}
-  <text x="${PAD_X}" y="${fy}" fill="#e2b361" font-family="${FONT_STACK}" font-size="24" font-weight="700">输入编号查询对应装备，1分钟内有效</text>
-  <text x="${W - PAD_X}" y="${fy + 40}" text-anchor="end" fill="#cca052" font-family="${FONT_STACK}" font-size="22" font-weight="600">* 单次查询最多显示${maxDisplay}条</text>
+  <text x="${PAD_X}" y="${fy}" fill="#e2b361" font-family="${FONT_STACK}" font-size="21" font-weight="700">输入编号查询对应装备，1分钟内有效</text>
+  <text x="${W - PAD_X}" y="${fy + 34}" text-anchor="end" fill="#cca052" font-family="${FONT_STACK}" font-size="19" font-weight="600">* 单次查询最多显示${maxDisplay}条</text>
 </svg>`;
 
   return svgToPng(svg);
 }
 
 /**
- * 渲染单件「崩坏学园2 装备图鉴卡」PNG
+ * 渲染原生游戏图鉴风「崩坏学园2 装备图鉴卡」PNG（紧凑 600px 宽）
  */
-export function renderEquipDetailCard(item, { iconBuf = null } = {}) {
-  const W = 920;
-  const PAD = 52;
+export function renderEquipDetailCard(
+  item,
+  { iconBuf = null, starBuf = null, seriesBuf = null, elementBufs = {} } = {},
+) {
+  const W = 600;
+  const PAD = 34;
   const INNER_W = W - PAD * 2;
   const parts = [];
 
-  let y = 44;
-  // 顶部栏
-  parts.push(`<text x="${PAD}" y="${y + 26}" fill="#d89228" font-family="${FONT_STACK}" font-size="30" font-weight="800">崩坏学园2 装备图鉴卡</text>`);
-  if (item.id) {
-    parts.push(`<text x="${W - PAD}" y="${y + 24}" text-anchor="end" fill="#8b93a7" font-family="${FONT_STACK}" font-size="24" font-weight="600">No.${escXml(item.id)}</text>`);
-  }
-  y += 54;
+  // 1. 居中金色标题
+  let y = 24;
+  parts.push(
+    `<text x="${W / 2}" y="${y + 26}" text-anchor="middle" fill="#eb9d34" font-family="${FONT_STACK}" font-size="28" font-weight="800">崩坏学园2 装备图鉴卡</text>`,
+  );
+  y += 46;
 
-  // 图标框 + 标题/星级/等级类别
-  const ICON_BOX = 176;
-  const ring = RARITY_RING[item.rarity] || '#cfd5e6';
-  parts.push(`<rect x="${PAD}" y="${y}" width="${ICON_BOX}" height="${ICON_BOX}" rx="24" fill="#eef1fb" stroke="${ring}" stroke-width="4.5"/>`);
+  // 2. 原生装备图标 + 系列徽标 + 名称 + 星级 + 等级类型
+  const ICON_SIZE = 114;
+  parts.push(`<clipPath id="equip-icon-clip"><rect x="${PAD}" y="${y}" width="${ICON_SIZE}" height="${ICON_SIZE}" rx="16"/></clipPath>`);
   if (iconBuf) {
     const b64 = iconBuf.toString('base64');
-    const padIn = 12;
-    parts.push(`<image x="${PAD + padIn}" y="${y + padIn}" width="${ICON_BOX - padIn * 2}" height="${ICON_BOX - padIn * 2}" href="data:image/png;base64,${b64}" preserveAspectRatio="xMidYMid meet"/>`);
+    parts.push(
+      `<image x="${PAD}" y="${y}" width="${ICON_SIZE}" height="${ICON_SIZE}" href="data:image/png;base64,${b64}" clip-path="url(#equip-icon-clip)" preserveAspectRatio="xMidYMid slice"/>`,
+    );
+    parts.push(`<rect x="${PAD}" y="${y}" width="${ICON_SIZE}" height="${ICON_SIZE}" rx="16" fill="none" stroke="#8a79a6" stroke-width="1.5" opacity="0.55"/>`);
   } else {
     const shortCh = escXml([...String(item.title || '?')][0] || '?');
-    parts.push(`<text x="${PAD + ICON_BOX / 2}" y="${y + ICON_BOX / 2 + 18}" text-anchor="middle" fill="#7c86a2" font-family="${FONT_STACK}" font-size="56" font-weight="800">${shortCh}</text>`);
+    parts.push(`<rect x="${PAD}" y="${y}" width="${ICON_SIZE}" height="${ICON_SIZE}" rx="16" fill="#ebe7f3" stroke="#b9afd0" stroke-width="2"/>`);
+    parts.push(`<text x="${PAD + ICON_SIZE / 2}" y="${y + ICON_SIZE / 2 + 14}" text-anchor="middle" fill="#786c92" font-family="${FONT_STACK}" font-size="42" font-weight="800">${shortCh}</text>`);
   }
 
-  const tx = PAD + ICON_BOX + 32;
-  const tw = W - PAD - tx;
-  const titleLines = wrapTextLines(item.title || '未知装备', 44, tw);
-  let ty = y + 42;
-  for (const line of titleLines) {
-    parts.push(`<text x="${tx}" y="${ty}" fill="#1d2130" font-family="${FONT_STACK}" font-size="44" font-weight="800">${escXml(line)}</text>`);
-    ty += 54;
-  }
+  const tx = PAD + ICON_SIZE + 18;
+  const seriesOffset = seriesBuf ? 34 : 0;
+  const titleLines = wrapTextLines(item.title || '未知装备', 26, W - PAD - tx - seriesOffset);
+  let ty = y + 28;
 
-  // 星级五角星
+  if (seriesBuf) {
+    const sb64 = seriesBuf.toString('base64');
+    parts.push(`<image x="${tx}" y="${ty - 24}" width="28" height="28" href="data:image/png;base64,${sb64}"/>`);
+  }
+  titleLines.forEach((line, idx) => {
+    const lx = idx === 0 ? tx + seriesOffset : tx;
+    parts.push(`<text x="${lx}" y="${ty}" fill="#3a3a3a" font-family="${FONT_STACK}" font-size="26" font-weight="800">${escXml(line)}</text>`);
+    ty += 34;
+  });
+
+  // 星级
   const rarity = Math.max(0, Math.min(7, Number(item.rarity) || 0));
   if (rarity > 0) {
-    const starY = ty - 10;
+    const starY = ty - 18;
+    const starB64 = starBuf ? starBuf.toString('base64') : '';
     for (let i = 0; i < rarity; i++) {
-      const cx = tx + 18 + i * 44;
-      parts.push(`<polygon points="${starPolygonPoints(cx, starY, 17)}" fill="#f6be2c" stroke="#d48b0c" stroke-width="2"/>`);
+      const sx = tx + 2 + i * 28;
+      if (starB64) {
+        parts.push(`<image x="${sx}" y="${starY}" width="24" height="24" href="data:image/png;base64,${starB64}"/>`);
+      } else {
+        parts.push(`<polygon points="${starPolygonPoints(sx + 12, starY + 12, 11)}" fill="#f7c531" stroke="#d48e15" stroke-width="1.6"/>`);
+      }
     }
-    ty += 38;
+    ty += 26;
   }
 
-  const subTags = [];
-  if (item.maxlv) subTags.push(`LV.${item.maxlv}`);
-  const typeText = item.baseType || item.part || TYPE_LABELS[item.type] || item.type || '';
-  if (typeText) subTags.push(typeText);
-  if (item.seriesText && item.seriesText !== '无') subTags.push(`${item.seriesText}系`);
-  if (item.damageType && DAMAGE_LABELS[item.damageType]) subTags.push(DAMAGE_LABELS[item.damageType]);
-  if (subTags.length) {
-    parts.push(`<text x="${tx}" y="${ty}" fill="#d88b1d" font-family="${FONT_STACK}" font-size="27" font-weight="700">${escXml(subTags.join('  '))}</text>`);
-    ty += 24;
+  // LV.99 喷雾-激活
+  const subType = inferWeaponSubLabel(item);
+  const lvTags = [];
+  if (item.maxlv) lvTags.push(`LV.${item.maxlv}`);
+  if (subType) lvTags.push(subType);
+  if (!seriesBuf && item.seriesText && item.seriesText !== '无') lvTags.push(`${item.seriesText}系`);
+  if (lvTags.length) {
+    parts.push(`<text x="${tx + 2}" y="${ty + 4}" fill="#e29b27" font-family="${FONT_STACK}" font-size="21" font-weight="800">${escXml(lvTags.join('  '))}</text>`);
+    ty += 16;
   }
 
-  y = Math.max(y + ICON_BOX, ty) + 24;
+  y = Math.max(y + ICON_SIZE, ty) + 12;
 
-  // 唯一装备/描述首行提示
-  const note = cleanSkillText(item.desc).split('\n')[0].slice(0, 58);
+  // 3. 唯一装备/特性小字
+  const note = cleanSkillText(item.desc).split('\n')[0].slice(0, 42);
   if (note) {
-    parts.push(`<text x="${PAD}" y="${y + 24}" fill="#e0821a" font-family="${FONT_STACK}" font-size="25" font-weight="700">${escXml(note)}</text>`);
-    y += 44;
+    parts.push(`<text x="${PAD}" y="${y + 16}" fill="#df8c24" font-family="${FONT_STACK}" font-size="18" font-weight="700">${escXml(note)}</text>`);
+    y += 32;
+  } else {
+    y += 8;
   }
 
-  // 面板数值块
+  // 4. 无框双列内联属性排版（彻底去掉 AI 灰底卡片块）
+  const isActiveSpray = subType === '喷雾-激活';
   const stats = [];
   if (item.cost) stats.push({ label: '负重', value: String(item.cost) });
-  if (item.damageMaxLv) stats.push({ label: '攻击力', value: String(item.damageMaxLv) });
-  if (item.hpMaxLv) stats.push({ label: '生命值', value: String(item.hpMaxLv) });
+  if (item.damageMaxLv && !isActiveSpray) stats.push({ label: '攻击力', value: String(item.damageMaxLv) });
+  if (item.hpMaxLv) stats.push({ label: '生命', value: String(item.hpMaxLv) });
   if (item.ammoMaxLv) stats.push({ label: '载弹', value: String(item.ammoMaxLv) });
   if (item.fireRateMaxLv) stats.push({ label: '攻速', value: `${item.fireRateMaxLv} / 秒` });
   else if (item.countDownTimeMaxLv) stats.push({ label: '冷却', value: `${item.countDownTimeMaxLv} 秒` });
@@ -272,31 +370,33 @@ export function renderEquipDetailCard(item, { iconBuf = null } = {}) {
   }
 
   if (stats.length) {
-    const cols = Math.min(stats.length, 4);
-    const gap = 14;
-    const cellW = (INNER_W - gap * (cols - 1)) / cols;
-    const cellH = 92;
+    y += 8;
+    const colX = [PAD + 18, PAD + 258];
     stats.forEach((st, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const sx = PAD + col * (cellW + gap);
-      const sy = y + row * (cellH + gap);
-      parts.push(`<rect x="${sx.toFixed(1)}" y="${sy}" width="${cellW.toFixed(1)}" height="${cellH}" rx="14" fill="#f4f6fb"/>`);
-      parts.push(`<text x="${(sx + 20).toFixed(1)}" y="${sy + 33}" fill="#6e778c" font-family="${FONT_STACK}" font-size="22" font-weight="600">${escXml(st.label)}</text>`);
-      parts.push(`<text x="${(sx + 20).toFixed(1)}" y="${sy + 72}" fill="#2368c4" font-family="${FONT_STACK}" font-size="32" font-weight="800">${escXml(st.value)}</text>`);
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const sx = colX[col];
+      const sy = y + row * 38 + 22;
+      parts.push(
+        `<text x="${sx}" y="${sy}" font-family="${FONT_STACK}" font-size="24" font-weight="800"><tspan fill="#575d63">${escXml(st.label)}</tspan><tspan dx="12" fill="#4f95c9">${escXml(st.value)}</tspan></text>`,
+      );
     });
-    y += Math.ceil(stats.length / cols) * (cellH + gap) + 12;
+    y += Math.ceil(stats.length / 2) * 38 + 14;
   }
 
-  // 技能区（含空想赋予技能 extraSkills）
+  // 5. 斜纹横幅技能区
   const skills = [];
   for (const s of item.skills || []) {
     const desc = cleanSkillText(s.maxLvDesc || s.desc);
     if (!desc) continue;
+    const dt = s.damageType && s.damageType !== 'none' ? s.damageType : '';
     skills.push({
       title: String(s.title || '技能'),
-      tag: DAMAGE_LABELS[s.damageType] || '',
+      damageType: dt,
+      badgeText: DAMAGE_LABELS[dt] || '',
+      badgeColor: DAMAGE_COLORS[dt] || '',
       desc,
+      gold: false,
     });
   }
   for (const ex of item.extraSkills || []) {
@@ -304,37 +404,104 @@ export function renderEquipDetailCard(item, { iconBuf = null } = {}) {
     const desc = cleanSkillText(info.maxLvDesc || info.desc);
     if (!desc) continue;
     skills.push({
-      title: `${ex.type ? `[赋予·${ex.type}] ` : ''}${info.title || '赋予技能'}`,
-      tag: '',
+      title: String(info.title || '空想技能'),
+      damageType: '',
+      badgeText: ex.type ? `空想·${ex.type}` : '空想技能',
       desc,
+      gold: true,
     });
   }
 
+  const bannerW = Math.min(INNER_W, 456);
   for (const sk of skills) {
-    y += 12;
-    parts.push(`<rect x="${PAD}" y="${y}" width="${INNER_W}" height="58" rx="12" fill="#edf2fc"/>`);
-    parts.push(`<rect x="${PAD}" y="${y}" width="8" height="58" rx="4" fill="#4482e3"/>`);
-    parts.push(`<text x="${PAD + 24}" y="${y + 39}" fill="#db7c1e" font-family="${FONT_STACK}" font-size="30" font-weight="800">${escXml(sk.title)}</text>`);
-    if (sk.tag) {
-      parts.push(`<text x="${W - PAD - 20}" y="${y + 37}" text-anchor="end" fill="#778199" font-family="${FONT_STACK}" font-size="22" font-weight="600">${escXml(sk.tag)}</text>`);
-    }
-    y += 76;
+    y += 8;
+    parts.push(
+      buildSkillBannerSvg({
+        x: PAD,
+        y,
+        width: bannerW,
+        title: sk.title,
+        badgeText: sk.badgeText,
+        elementIconBuf: sk.damageType ? elementBufs[sk.damageType] || null : null,
+        gold: sk.gold,
+      }),
+    );
+    y += 50;
 
-    const descLines = wrapTextLines(sk.desc, 27, INNER_W - 16);
+    const descLines = wrapTextLines(sk.desc, 21, INNER_W - 10);
     for (const line of descLines) {
-      parts.push(`<text x="${PAD + 6}" y="${y + 24}" fill="#232838" font-family="${FONT_STACK}" font-size="27" font-weight="500">${highlightNumbersXml(line)}</text>`);
-      y += 42;
+      parts.push(
+        `<text x="${PAD + 6}" y="${y + 18}" fill="#444950" font-family="${FONT_STACK}" font-size="21" font-weight="600">${highlightNumbersXml(line)}</text>`,
+      );
+      y += 32;
     }
     y += 6;
   }
 
-  y += 28;
+  y += 20;
   const H = y;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <rect width="${W}" height="${H}" fill="#ffffff"/>
-  <rect width="${W}" height="8" fill="#4482e3"/>
+  ${buildBh2CanvasDefsAndBg(W, H)}
   ${parts.join('\n  ')}
 </svg>`;
 
+  return svgToPng(svg);
+}
+
+/**
+ * 渲染装备祈愿 UP 历史记录卡（统一崩坏2图鉴底纹风格，680px 紧凑版）
+ */
+export function renderUpHistoryCard({ title, totalCount, daysAgoText, records = [] }) {
+  const W = 680;
+  const PAD = 34;
+  const INNER = W - PAD * 2;
+  const parts = [];
+  let y = 24;
+
+  parts.push(`<text x="${W / 2}" y="${y + 26}" text-anchor="middle" fill="#eb9d34" font-family="${FONT_STACK}" font-size="28" font-weight="800">崩坏学园2 祈愿 UP 记录</text>`);
+  y += 46;
+
+  parts.push(
+    buildSkillBannerSvg({
+      x: PAD,
+      y,
+      width: INNER,
+      title: `${title}（共 ${totalCount} 次）`,
+      badgeText: daysAgoText || '',
+    }),
+  );
+  y += 50;
+
+  parts.push(`<text x="${PAD + 10}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">祈愿池</text>`);
+  parts.push(`<text x="${PAD + 132}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">UP 日期</text>`);
+  parts.push(`<text x="${PAD + 372}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">同期装备</text>`);
+  parts.push(`<line x1="${PAD}" y1="${y + 28}" x2="${W - PAD}" y2="${y + 28}" stroke="#dcd8ce" stroke-width="1.5"/>`);
+  y += 34;
+
+  const POOL_COLOR = {
+    high: '#d97a16',
+    custom: '#8a4fd6',
+    special: '#d9487f',
+    pet: '#3a92d8',
+  };
+
+  records.forEach((r, idx) => {
+    if (idx > 0) {
+      parts.push(`<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="#eeeae0" stroke-width="1"/>`);
+    }
+    const pColor = POOL_COLOR[r.poolCode] || '#3a92d8';
+    parts.push(`<text x="${PAD + 10}" y="${y + 28}" fill="${pColor}" font-family="${FONT_STACK}" font-size="20" font-weight="800">${escXml(r.poolLabel)}</text>`);
+    parts.push(`<text x="${PAD + 132}" y="${y + 28}" fill="#3f454d" font-family="${FONT_STACK}" font-size="19" font-weight="600">${escXml(`${r.startDate} ~ ${r.endDate}`)}</text>`);
+    const matesStr = (r.mates || []).join('、');
+    const clippedMates = [...matesStr].length > 12 ? [...matesStr].slice(0, 11).join('') + '…' : matesStr || '-';
+    parts.push(`<text x="${PAD + 372}" y="${y + 28}" fill="#6a717a" font-family="${FONT_STACK}" font-size="19" font-weight="500">${escXml(clippedMates)}</text>`);
+    y += 40;
+  });
+
+  y += 18;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}">
+  ${buildBh2CanvasDefsAndBg(W, y)}
+  ${parts.join('\n  ')}
+</svg>`;
   return svgToPng(svg);
 }

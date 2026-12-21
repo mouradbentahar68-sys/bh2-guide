@@ -1,7 +1,7 @@
 /**
  * OneBot v11 正向 WebSocket 适配器（零第三方依赖，使用 Node 内置 WebSocket）。
  * 兼容 NapCat / LLOneBot / Lagrange.OneBot / Waylay 等主流 QQ 机器人协议端。
- * 支持收发图片、引用消息取图及群主/管理员角色鉴权。
+ * 支持收发图片、引用消息取图、群成员变动通知（入群欢迎/退群/踢人）、禁言操作及群管理鉴权。
  */
 import { isAdminCandidateText, parseRuleCommand } from '../../core/custom-rules.mjs';
 
@@ -28,17 +28,27 @@ function parseCqParams(paramStr) {
 export function extractOneBotMessage(event) {
   const selfId = String(event?.self_id ?? '');
   const senderRole = String(event?.sender?.role || '').toLowerCase();
+  const senderName = String(event?.sender?.card || event?.sender?.nickname || '').trim();
 
   if (Array.isArray(event?.message)) {
     let mentioned = false;
+    let atAll = false;
     let replyMessageId = '';
     const parts = [];
     const images = [];
+    const atUsers = [];
 
     for (const seg of event.message) {
       if (!seg) continue;
-      if (seg.type === 'at' && selfId && String(seg.data?.qq) === selfId) {
-        mentioned = true;
+      if (seg.type === 'at') {
+        const qq = String(seg.data?.qq ?? '');
+        if (selfId && qq === selfId) {
+          mentioned = true;
+        } else if (qq === 'all') {
+          atAll = true;
+        } else if (qq) {
+          atUsers.push(qq);
+        }
       } else if (seg.type === 'text') {
         parts.push(seg.data?.text || '');
       } else if (seg.type === 'image') {
@@ -52,21 +62,30 @@ export function extractOneBotMessage(event) {
     return {
       text: parts.join('').trim(),
       mentioned,
+      atAll,
       images,
+      atUsers,
       replyMessageId,
       senderRole,
+      senderName,
     };
   }
 
   const raw = String(event?.raw_message ?? event?.message ?? '');
-  const mentioned = Boolean(selfId && raw.includes(`[CQ:at,qq=${selfId}`));
+  let mentioned = false;
+  let atAll = false;
   const images = [];
+  const atUsers = [];
   let replyMessageId = '';
 
   for (const m of raw.matchAll(/\[CQ:([a-zA-Z0-9_]+),([^\]]*)\]/g)) {
     const type = m[1];
     const params = parseCqParams(m[2]);
-    if (type === 'image' && (params.url || params.file)) {
+    if (type === 'at' && params.qq) {
+      if (selfId && String(params.qq) === selfId) mentioned = true;
+      else if (params.qq === 'all') atAll = true;
+      else atUsers.push(String(params.qq));
+    } else if (type === 'image' && (params.url || params.file)) {
       images.push({ url: params.url || '', file: params.file || '' });
     } else if (type === 'reply' && params.id) {
       replyMessageId = String(params.id);
@@ -77,14 +96,20 @@ export function extractOneBotMessage(event) {
   return {
     text,
     mentioned,
+    atAll,
     images,
+    atUsers,
     replyMessageId,
     senderRole,
+    senderName,
   };
 }
 
 export function buildOneBotReplySegments(reply) {
   if (!reply) return null;
+  if (Array.isArray(reply.segments) && reply.segments.length > 0) {
+    return reply.segments;
+  }
   const images = Array.isArray(reply.images) ? reply.images : [];
   if (images.length === 0) {
     return reply.text || null;
@@ -125,18 +150,19 @@ export function startOneBotAdapter({ assistant, config }) {
 
   function callApi(action, params, timeoutMs = 4000) {
     if (!ws || ws.readyState !== WebSocket.OPEN) {
-      return Promise.resolve(null);
+      return Promise.resolve({ ok: false, data: null });
     }
     const echo = `bh2-rpc-${Date.now()}-${++echoSeq}`;
     return new Promise(resolve => {
       const timer = setTimeout(() => {
         pendingRpc.delete(echo);
-        resolve(null);
+        resolve({ ok: false, data: null });
       }, timeoutMs);
 
-      pendingRpc.set(echo, data => {
+      pendingRpc.set(echo, resp => {
         clearTimeout(timer);
-        resolve(data);
+        const ok = resp?.status === 'ok' || resp?.retcode === 0;
+        resolve({ ok, data: ok ? resp.data : null, resp });
       });
 
       try {
@@ -144,9 +170,34 @@ export function startOneBotAdapter({ assistant, config }) {
       } catch {
         clearTimeout(timer);
         pendingRpc.delete(echo);
-        resolve(null);
+        resolve({ ok: false, data: null });
       }
     });
+  }
+
+  function sendGroupMessage(groupId, message) {
+    if (!message || !ws || ws.readyState !== WebSocket.OPEN) return;
+    try {
+      ws.send(JSON.stringify({
+        action: 'send_group_msg',
+        params: { group_id: Number(groupId) || groupId, message },
+        echo: `bh2-g-${Date.now()}`,
+      }));
+    } catch (err) {
+      console.error('[OneBot] 发送群消息失败:', err.message);
+    }
+  }
+
+  async function resolveUserName(groupId, userId) {
+    if (!userId) return '';
+    if (groupId) {
+      const m = await callApi('get_group_member_info', { group_id: Number(groupId) || groupId, user_id: Number(userId) || userId });
+      if (m.ok && (m.data?.card || m.data?.nickname)) {
+        return String(m.data.card || m.data.nickname);
+      }
+    }
+    const s = await callApi('get_stranger_info', { user_id: Number(userId) || userId });
+    return s.ok && s.data?.nickname ? String(s.data.nickname) : String(userId);
   }
 
   function connect() {
@@ -173,7 +224,43 @@ export function startOneBotAdapter({ assistant, config }) {
       if (payload?.echo && pendingRpc.has(payload.echo)) {
         const handler = pendingRpc.get(payload.echo);
         pendingRpc.delete(payload.echo);
-        handler(payload?.status === 'ok' || payload?.retcode === 0 ? payload.data : null);
+        handler(payload);
+        return;
+      }
+
+      // 群成员变动通知（入群欢迎 / 退群信息 / 踢人信息）
+      if (
+        payload?.post_type === 'notice' &&
+        (payload.notice_type === 'group_increase' || payload.notice_type === 'group_decrease') &&
+        typeof assistant.handleGroupNotice === 'function'
+      ) {
+        const groupId = String(payload.group_id ?? '');
+        if (!groupId || (allowedGroups.size > 0 && !allowedGroups.has(groupId))) return;
+        const userId = String(payload.user_id ?? '');
+        if (payload.self_id && userId === String(payload.self_id)) return;
+        if (payload.sub_type === 'kick_me') return;
+
+        const userName = await resolveUserName(
+          payload.notice_type === 'group_increase' ? groupId : '',
+          userId,
+        );
+        const operatorId = payload.operator_id ? String(payload.operator_id) : '';
+        const operatorName =
+          payload.notice_type === 'group_decrease' && payload.sub_type === 'kick' && operatorId
+            ? await resolveUserName(groupId, operatorId)
+            : '';
+
+        const noticeReply = assistant.handleGroupNotice({
+          noticeType: payload.notice_type,
+          subType: String(payload.sub_type || ''),
+          groupId,
+          userId,
+          userName,
+          operatorId,
+          operatorName,
+        });
+        const msg = buildOneBotReplySegments(noticeReply);
+        if (msg) sendGroupMessage(payload.group_id, msg);
         return;
       }
 
@@ -184,34 +271,42 @@ export function startOneBotAdapter({ assistant, config }) {
 
       const groupId = isGroup ? String(payload.group_id ?? '') : '';
       const userId = String(payload.user_id ?? '');
-      if (payload.self_id && userId === String(payload.self_id)) return;
+      const selfId = String(payload.self_id ?? '');
+      if (selfId && userId === selfId) return;
 
       if (isGroup && allowedGroups.size > 0 && !allowedGroups.has(groupId)) {
         return;
       }
 
       const extracted = extractOneBotMessage(payload);
-      const { text, mentioned, replyMessageId } = extracted;
+      const { text, mentioned, atAll, replyMessageId, atUsers, senderName } = extracted;
       let { images, senderRole } = extracted;
-      if (!text && !mentioned) return;
+      if (!text && !mentioned && atUsers.length === 0 && !atAll) return;
 
-      // 若是训练/管理相关指令，自动向协议端确认群成员真实权限（群主/管理员）及引用回复中的图片
       if (isGroup && isAdminCandidateText(text) && senderRole !== 'owner' && senderRole !== 'admin') {
-        const memberInfo = await callApi('get_group_member_info', {
+        const memberRes = await callApi('get_group_member_info', {
           group_id: payload.group_id,
           user_id: payload.user_id,
         });
-        if (memberInfo?.role) {
-          senderRole = String(memberInfo.role).toLowerCase();
+        if (memberRes.ok && memberRes.data?.role) {
+          senderRole = String(memberRes.data.role).toLowerCase();
+        }
+      }
+
+      let groupMemberPool = [];
+      if (isGroup && atAll && /^[/#]?\s*roll\s+\d+/i.test(text)) {
+        const listRes = await callApi('get_group_member_list', { group_id: payload.group_id });
+        if (listRes.ok && Array.isArray(listRes.data)) {
+          groupMemberPool = listRes.data;
         }
       }
 
       if (images.length === 0 && replyMessageId) {
         const parsedCmd = parseRuleCommand(text.replace(/^[/#]/, '').trim());
         if (parsedCmd?.action === 'upsert') {
-          const quotedMsg = await callApi('get_msg', { message_id: replyMessageId });
-          if (quotedMsg) {
-            const quotedExtracted = extractOneBotMessage(quotedMsg);
+          const quotedRes = await callApi('get_msg', { message_id: replyMessageId });
+          if (quotedRes.ok && quotedRes.data) {
+            const quotedExtracted = extractOneBotMessage(quotedRes.data);
             if (quotedExtracted.images.length > 0) {
               images = quotedExtracted.images;
             }
@@ -224,14 +319,38 @@ export function startOneBotAdapter({ assistant, config }) {
         reply = await assistant.handleMessage(text, {
           mentioned: isPrivate ? true : mentioned,
           userId,
+          selfId,
           groupId,
           senderRole,
+          senderName,
+          atUsers,
+          atAll,
+          groupMemberPool,
           images,
           adapter: 'onebot',
         });
       } catch (err) {
         console.error('[OneBot] 处理消息出错:', err.message);
         return;
+      }
+
+      // 执行附带的群管动作（如 set_group_ban 禁言）
+      if (isGroup && Array.isArray(reply?.actions) && reply.actions.length > 0) {
+        for (const act of reply.actions) {
+          if (act.type === 'ban' && act.userId) {
+            const banRes = await callApi('set_group_ban', {
+              group_id: payload.group_id,
+              user_id: Number(act.userId) || act.userId,
+              duration: Number(act.duration) || 0,
+            });
+            if (!banRes.ok) {
+              reply = {
+                text: '禁言执行失败，请确认机器人已被设为群管理员（且目标非群主/管理员）。',
+                images: [],
+              };
+            }
+          }
+        }
       }
 
       const message = buildOneBotReplySegments(reply);
@@ -254,7 +373,7 @@ export function startOneBotAdapter({ assistant, config }) {
     });
 
     ws.addEventListener('close', () => {
-      for (const [, resolveFn] of pendingRpc) resolveFn(null);
+      for (const [, resolveFn] of pendingRpc) resolveFn({ status: 'failed' });
       pendingRpc.clear();
       if (closedByUser) return;
       console.warn(`[OneBot] 连接断开，${reconnectDelay / 1000}s 后重连...`);
