@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>校准回归 · 崩坏学园2 工具</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">崩坏学园2<span>工具</span></div>
+    <div class="topbar-right">
+      <a class="text-btn" href="/">返回工具</a>
+    </div>
+  </header>
+  <main class="cal-page">
+    <div class="cal-head">
+      <div>
+        <h1>校准回归</h1>
+        <p id="cal-summary">加载中…</p>
+      </div>
+      <button class="ghost-btn" type="button" id="cal-reload">重新计算</button>
+    </div>
+    <div class="cal-table-wrap">
+      <table class="cal-table">
+        <thead>
+          <tr><th>案例 / 项目</th><th>模型</th><th>游戏</th><th>误差</th><th>状态</th></tr>
+        </thead>
+        <tbody id="cal-rows"></tbody>
+      </table>
+    </div>
+    <div id="cal-notes" class="cal-notes"></div>
+  </main>
+  <script type="module" src="/calibration.js"></script>
+</body>
+</html>

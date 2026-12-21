@@ -1,0 +1,397 @@
+{
+  "items": [
+    {
+      "key": "ribbon-navy-main-left",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-navy-main-left.png",
+      "w": 120,
+      "h": 83,
+      "segmentOf": "ribbon-navy-main",
+      "bandTop": 0.1687,
+      "bandHeight": 0.8313
+    },
+    {
+      "key": "ribbon-navy-main-mid",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-navy-main-mid.png",
+      "w": 208,
+      "h": 83,
+      "segmentOf": "ribbon-navy-main",
+      "bandTop": 0.1687,
+      "bandHeight": 0.8313
+    },
+    {
+      "key": "ribbon-navy-main-right",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-navy-main-right.png",
+      "w": 120,
+      "h": 83,
+      "segmentOf": "ribbon-navy-main",
+      "bandTop": 0.1687,
+      "bandHeight": 0.8313
+    },
+    {
+      "key": "ribbon-navy-main",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-navy-main.png",
+      "w": 448,
+      "h": 83,
+      "bandTop": 0.1687,
+      "bandHeight": 0.8313
+    },
+    {
+      "key": "ribbon-white-gold-left",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-gold-left.png",
+      "w": 120,
+      "h": 65,
+      "segmentOf": "ribbon-white-gold",
+      "bandTop": 0.0308,
+      "bandHeight": 0.9385
+    },
+    {
+      "key": "ribbon-white-gold-mid",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-gold-mid.png",
+      "w": 160,
+      "h": 65,
+      "segmentOf": "ribbon-white-gold",
+      "bandTop": 0.0308,
+      "bandHeight": 0.9385
+    },
+    {
+      "key": "ribbon-white-gold-right",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-gold-right.png",
+      "w": 120,
+      "h": 65,
+      "segmentOf": "ribbon-white-gold",
+      "bandTop": 0.0308,
+      "bandHeight": 0.9385
+    },
+    {
+      "key": "ribbon-white-gold",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-gold.png",
+      "w": 400,
+      "h": 65,
+      "bandTop": 0.0308,
+      "bandHeight": 0.9385
+    },
+    {
+      "key": "ribbon-white-leaves-left",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-leaves-left.png",
+      "w": 120,
+      "h": 85,
+      "segmentOf": "ribbon-white-leaves",
+      "bandTop": 0.2706,
+      "bandHeight": 0.7294
+    },
+    {
+      "key": "ribbon-white-leaves-mid",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-leaves-mid.png",
+      "w": 280,
+      "h": 85,
+      "segmentOf": "ribbon-white-leaves",
+      "bandTop": 0.2706,
+      "bandHeight": 0.7294
+    },
+    {
+      "key": "ribbon-white-leaves-right",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-leaves-right.png",
+      "w": 120,
+      "h": 85,
+      "segmentOf": "ribbon-white-leaves",
+      "bandTop": 0.2706,
+      "bandHeight": 0.7294
+    },
+    {
+      "key": "ribbon-white-leaves",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/ribbon-white-leaves.png",
+      "w": 520,
+      "h": 85,
+      "bandTop": 0.2706,
+      "bandHeight": 0.7294
+    },
+    {
+      "key": "core-navy-crown",
+      "category": "emblems",
+      "file": "/assets/decor/emblems/core-navy-crown.png",
+      "w": 377,
+      "h": 121,
+      "bandTop": 0.3223,
+      "bandHeight": 0.5124
+    },
+    {
+      "key": "core-white-star",
+      "category": "emblems",
+      "file": "/assets/decor/emblems/core-white-star.png",
+      "w": 325,
+      "h": 112
+    },
+    {
+      "key": "core-navy-loop",
+      "category": "emblems",
+      "file": "/assets/decor/emblems/core-navy-loop.png",
+      "w": 304,
+      "h": 106
+    },
+    {
+      "key": "title-flourish",
+      "category": "flourishes",
+      "file": "/assets/decor/flourishes/title-flourish.png",
+      "w": 467,
+      "h": 162
+    },
+    {
+      "key": "divider-starline",
+      "category": "dividers",
+      "file": "/assets/decor/dividers/divider-starline.png",
+      "w": 405,
+      "h": 45
+    },
+    {
+      "key": "divider-dots",
+      "category": "dividers",
+      "file": "/assets/decor/dividers/divider-dots.png",
+      "w": 11,
+      "h": 35
+    },
+    {
+      "key": "divider-dash",
+      "category": "dividers",
+      "file": "/assets/decor/dividers/divider-dash.png",
+      "w": 452,
+      "h": 25
+    },
+    {
+      "key": "divider-diamond",
+      "category": "dividers",
+      "file": "/assets/decor/dividers/divider-diamond.png",
+      "w": 453,
+      "h": 15
+    },
+    {
+      "key": "divider-wave",
+      "category": "dividers",
+      "file": "/assets/decor/dividers/divider-wave.png",
+      "w": 452,
+      "h": 55
+    },
+    {
+      "key": "corner-flourish-left",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-flourish-left.png",
+      "w": 149,
+      "h": 111
+    },
+    {
+      "key": "corner-frame-right",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-frame-right.png",
+      "w": 160,
+      "h": 105
+    },
+    {
+      "key": "corner-curve-right",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-curve-right.png",
+      "w": 115,
+      "h": 82
+    },
+    {
+      "key": "corner-blue-left",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-blue-left.png",
+      "w": 159,
+      "h": 95
+    },
+    {
+      "key": "corner-curve2",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-curve2.png",
+      "w": 170,
+      "h": 117
+    },
+    {
+      "key": "corner-laurel",
+      "category": "corners",
+      "file": "/assets/decor/corners/corner-laurel.png",
+      "w": 117,
+      "h": 95
+    },
+    {
+      "key": "bullet-diamond-blue",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-diamond-blue.png",
+      "w": 44,
+      "h": 43
+    },
+    {
+      "key": "bullet-diamond-gold",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-diamond-gold.png",
+      "w": 49,
+      "h": 43
+    },
+    {
+      "key": "bullet-star",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-star.png",
+      "w": 48,
+      "h": 44
+    },
+    {
+      "key": "bullet-blue-star",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-blue-star.png",
+      "w": 38,
+      "h": 43
+    },
+    {
+      "key": "bullet-dot",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-dot.png",
+      "w": 26,
+      "h": 31
+    },
+    {
+      "key": "bullet-ring",
+      "category": "bullets",
+      "file": "/assets/decor/bullets/bullet-ring.png",
+      "w": 28,
+      "h": 36
+    },
+    {
+      "key": "tab-navy-left",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-navy-left.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-navy",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-navy-mid",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-navy-mid.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-navy",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-navy-right",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-navy-right.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-navy",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-navy",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-navy.png",
+      "w": 120,
+      "h": 41,
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-white-left",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-white-left.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-white",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-white-mid",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-white-mid.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-white",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-white-right",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-white-right.png",
+      "w": 40,
+      "h": 41,
+      "segmentOf": "tab-white",
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "tab-white",
+      "category": "ribbons",
+      "file": "/assets/decor/ribbons/tab-white.png",
+      "w": 120,
+      "h": 41,
+      "bandTop": 0.0732,
+      "bandHeight": 0.9268
+    },
+    {
+      "key": "frame-gold",
+      "category": "frames",
+      "file": "/assets/decor/frames/frame-gold.png",
+      "w": 140,
+      "h": 168
+    },
+    {
+      "key": "frame-blue",
+      "category": "frames",
+      "file": "/assets/decor/frames/frame-blue.png",
+      "w": 150,
+      "h": 169
+    },
+    {
+      "key": "frame-minimal",
+      "category": "frames",
+      "file": "/assets/decor/frames/frame-minimal.png",
+      "w": 153,
+      "h": 166
+    },
+    {
+      "key": "flourish-swirl",
+      "category": "flourishes",
+      "file": "/assets/decor/flourishes/flourish-swirl.png",
+      "w": 142,
+      "h": 73
+    },
+    {
+      "key": "flourish-swoosh",
+      "category": "flourishes",
+      "file": "/assets/decor/flourishes/flourish-swoosh.png",
+      "w": 299,
+      "h": 132
+    },
+    {
+      "key": "arrow-curved",
+      "category": "arrows",
+      "file": "/assets/decor/arrows/curved-arrow.png",
+      "w": 80,
+      "h": 40
+    },
+    {
+      "key": "arrow-down",
+      "category": "arrows",
+      "file": "/assets/decor/arrows/arrow-down.png",
+      "w": 34,
+      "h": 58
+    }
+  ]
+}

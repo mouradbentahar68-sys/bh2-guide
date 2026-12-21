@@ -1,0 +1,216 @@
+{
+  "traits": { "暴怒": 3, "爆裂": 8, "迅手": 3, "神行": 3, "铁骨": 1, "怒雷": 4, "秘法": 2, "烈焰": 3, "斩钢": 2, "猛毒": 1 },
+  "templates": {
+    "a03": {
+      "weapons": [21040, 21166, 20930],
+      "badges": [40168, 40232, 40159],
+      "costume": 1539,
+      "backupCostume": 1539,
+      "pet": 7116,
+      "granted": { "active": "满溢之瓶", "passives": ["活力链接", "瓶间共鸣", "信仰觅食"] },
+      "breaks": { "saka": 9, "cang": 9, "xilu": 10, "gunner": 0, "starGroup": 10, "starConst": 8, "starQimiao": 7, "luoAmmo": 6, "luoAll": 7, "fire": 0, "pet": 0 }
+    },
+    "saka": {
+      "weapons": [21040],
+      "badges": [],
+      "costume": 1539,
+      "backupCostume": 1539,
+      "pet": 7116,
+      "granted": { "active": null, "passives": [] },
+      "breaks": { "saka": 9, "cang": 9, "xilu": 10, "gunner": 0, "starGroup": 10, "starConst": 8, "starQimiao": 7, "luoAmmo": 6, "luoAll": 7, "fire": 0, "pet": 0 }
+    }
+  },
+  "cases": [
+    {
+      "id": "a03-static",
+      "label": "A03 原样 · 稳定面板",
+      "base": "a03",
+      "buffs": {},
+      "expect": { "panel": 7904174, "attack": 6166, "ammo": 147 },
+      "tolerance": 0.002,
+      "note": "站到载弹 147 不再涨，最大属性"
+    },
+    {
+      "id": "a03-white",
+      "label": "A03 · 备用换白板服装",
+      "base": "a03",
+      "overrides": { "backupCostume": 1097 },
+      "buffs": {},
+      "expect": { "panel": 2945727, "attack": 5678, "ammo": 130 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "a03-no-fire",
+      "label": "A03 · 卸火力风暴",
+      "base": "a03",
+      "overrides": { "badges": [40168, 40232] },
+      "buffs": {},
+      "expect": { "panel": 3803876, "attack": 5776, "ammo": 126 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "a03-no-star",
+      "label": "A03 · 卸星灵水瓶β",
+      "base": "a03",
+      "overrides": { "badges": [40232, 40159] },
+      "buffs": {},
+      "expect": { "panel": 73631, "attack": 6118, "ammo": 126 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "a03-no-luo",
+      "label": "A03 · 卸罗生门",
+      "base": "a03",
+      "overrides": { "badges": [40168, 40159] },
+      "buffs": {},
+      "expect": { "panel": 265075, "attack": 6094, "ammo": 115 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "saka-only",
+      "label": "只带萨迦",
+      "base": "saka",
+      "buffs": {},
+      "expect": { "panel": 3671, "attack": 4576, "ammo": 73 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "saka-grant",
+      "label": "萨迦 + 瓶间共鸣",
+      "base": "saka",
+      "overrides": { "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": {},
+      "expect": { "panel": 3671, "attack": 4676, "ammo": 73 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "saka-xilu",
+      "label": "萨迦 + 希露",
+      "base": "saka",
+      "overrides": { "weapons": [21040, 20930], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": {},
+      "expect": { "panel": 3671, "attack": 5676, "ammo": 73 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "saka-lightning",
+      "label": "萨迦 + 闪电杯",
+      "base": "saka",
+      "overrides": { "weapons": [21040, 21166], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": {},
+      "expect": { "panel": 5971, "attack": 5676, "ammo": 73 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "ult-a03",
+      "label": "A03 + 终结技",
+      "base": "a03",
+      "buffs": { "ult": true },
+      "expect": { "panel": 19387208, "ammo": 149 },
+      "tolerance": 0.002,
+      "note": "只按终结技，不攻击"
+    },
+    {
+      "id": "ult-no-star",
+      "label": "卸星灵 + 终结技",
+      "base": "a03",
+      "overrides": { "badges": [40232, 40159] },
+      "buffs": { "ult": true },
+      "expect": { "panel": 181063 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "ult-no-luo",
+      "label": "卸罗生门 + 终结技",
+      "base": "a03",
+      "overrides": { "badges": [40168, 40159] },
+      "buffs": { "ult": true },
+      "expect": { "panel": 742111 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "manyi",
+      "label": "A03 + 满溢之瓶",
+      "base": "a03",
+      "buffs": { "manyi": true },
+      "expect": { "panel": 23712522 },
+      "tolerance": 0.002,
+      "note": "×3 独立乘区"
+    },
+    {
+      "id": "xilu-panel",
+      "label": "萨迦 + 希露 · 用一次希露",
+      "base": "saka",
+      "overrides": { "weapons": [21040, 20930], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": { "xiluUsed": true },
+      "expect": { "panel": 45000, "attack": 5676 },
+      "tolerance": 0.01,
+      "note": "面板从 3,671% 到约 4.5 万%，希露×11"
+    },
+    {
+      "id": "runload-before",
+      "label": "萨迦 + 火力风暴 · 攻击前",
+      "base": "saka",
+      "overrides": { "badges": [40159], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": {},
+      "expect": { "panel": 4176 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "runload-after",
+      "label": "萨迦 + 火力风暴 · Runload 10 层",
+      "base": "saka",
+      "overrides": { "badges": [40159], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": { "runloadStacks": 10 },
+      "expect": { "panel": 13209 },
+      "tolerance": 0.05,
+      "note": "实测约 ×3；模型按 +200% 独立池"
+    },
+    {
+      "id": "cang-single",
+      "label": "苍之幻想诗 1 层 · 单次最高",
+      "base": "saka",
+      "overrides": { "weapons": [21040, 20930], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": { "xiluUsed": true, "cangOnHit": true, "attackFace": true, "petBuff": true },
+      "expect": { "single": 425563648 },
+      "tolerance": 0.05,
+      "note": "按命中生效，不叠层；5 次希露不增加单次"
+    },
+    {
+      "id": "qimiao-single",
+      "label": "奇妙气息 10 层 · 单次最高",
+      "base": "saka",
+      "overrides": { "weapons": [21040], "badges": [40168], "granted": { "active": null, "passives": ["瓶间共鸣"] } },
+      "buffs": { "qimiaoStacks": 10, "petBuff": true },
+      "expect": { "single": 404247424 },
+      "tolerance": 0.05,
+      "note": "×3.35，面板看不到"
+    },
+    {
+      "id": "kona-crit",
+      "label": "康娜心意相通 · 暴击面板",
+      "base": "a03",
+      "buffs": { "petBuff": true },
+      "expect": { "critRate": 44, "critDmg": 331 },
+      "tolerance": 0.002
+    },
+    {
+      "id": "huanyu-attack",
+      "label": "幻妄攻击面 · 武器攻击",
+      "base": "a03",
+      "buffs": { "attackFace": true },
+      "expect": { "attack": 6906 },
+      "tolerance": 0.002,
+      "note": "模型 6166×1.12；实测 6785 是载弹/长考混态"
+    },
+    {
+      "id": "jingzhe",
+      "label": "闪电杯惊蛰 · 切回萨迦",
+      "base": "a03",
+      "buffs": {},
+      "expect": { "panel": 7904174 },
+      "tolerance": 0.002,
+      "note": "惊蛰只在手持闪电杯时生效，萨迦面板不变"
+    }
+  ]
+}

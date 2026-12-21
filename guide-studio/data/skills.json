@@ -1,0 +1,65 @@
+{
+  "note": "主动/被动/Link 技能图标，来自社团截图；替换时保持 key。",
+  "skills": [
+    {
+      "key": "skill-spray-active",
+      "file": "data/skills/skill-spray-active.png",
+      "size": [
+        74,
+        74
+      ],
+      "title": "空想喷雾（主动）",
+      "short": "空想喷雾"
+    },
+    {
+      "key": "skill-spray-passive-1",
+      "file": "data/skills/skill-spray-passive-1.png",
+      "size": [
+        74,
+        74
+      ],
+      "title": "水瓶被动 1",
+      "short": "被动1"
+    },
+    {
+      "key": "skill-spray-passive-2",
+      "file": "data/skills/skill-spray-passive-2.png",
+      "size": [
+        74,
+        74
+      ],
+      "title": "活力之瓶（被动）",
+      "short": "活力之瓶"
+    },
+    {
+      "key": "skill-spray-passive-3",
+      "file": "data/skills/skill-spray-passive-3.png",
+      "size": [
+        74,
+        74
+      ],
+      "title": "旺盛活力",
+      "short": "旺盛活力"
+    },
+    {
+      "key": "skill-spray-link-1",
+      "file": "data/skills/skill-spray-link-1.png",
+      "size": [
+        56,
+        56
+      ],
+      "title": "Link 1",
+      "short": "Link"
+    },
+    {
+      "key": "skill-spray-link-2",
+      "file": "data/skills/skill-spray-link-2.png",
+      "size": [
+        56,
+        56
+      ],
+      "title": "Link 2",
+      "short": "Link"
+    }
+  ]
+}

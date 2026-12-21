@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "profiles": {
+    "3489": {
+      "key": "3489",
+      "full": "活力之瓶·Ⅴ",
+      "short": "活力之瓶",
+      "source": "F",
+      "priority": 3,
+      "tags": [],
+      "aliases": [
+        "3430",
+        "3431"
+      ]
+    },
+    "4384": {
+      "key": "4384",
+      "full": "神曲·群星",
+      "short": "神曲",
+      "source": "A",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ],
+      "aliases": [
+        "3133",
+        "3134",
+        "3135",
+        "3136"
+      ]
+    },
+    "4401": {
+      "key": "4401",
+      "full": "灾祸之兽",
+      "short": "灾祸",
+      "source": "A",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "4405": {
+      "key": "4405",
+      "full": "空想星灵·水瓶β",
+      "short": "水瓶章",
+      "source": "",
+      "priority": "核",
+      "tags": [],
+      "aliases": [
+        "4404",
+        "4406"
+      ]
+    },
+    "4422": {
+      "key": "4422",
+      "full": "枪弹天使",
+      "short": "枪弹",
+      "source": "A",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "4715": {
+      "key": "4715",
+      "full": "罗生门·夜色无尽",
+      "short": "罗生门",
+      "source": "D",
+      "priority": 3,
+      "tags": [
+        "tag-gongming"
+      ],
+      "aliases": [
+        "4034",
+        "4035"
+      ]
+    },
+    "21037": {
+      "key": "21037",
+      "full": "战神牛奶罐",
+      "short": "牛奶罐",
+      "source": "B",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "21040": {
+      "key": "21040",
+      "full": "雷鸣萨迦",
+      "short": "雷鸣",
+      "source": "B",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "21095": {
+      "key": "21095",
+      "full": "彩虹冰饮",
+      "short": "冰饮",
+      "source": "A",
+      "priority": 1,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "21100": {
+      "key": "21100",
+      "full": "恰卡纳的通道",
+      "short": "恰",
+      "source": "D",
+      "priority": 3,
+      "tags": [
+        "tag-gongming"
+      ],
+      "aliases": [
+        "3964",
+        "3965"
+      ]
+    },
+    "21130": {
+      "key": "21130",
+      "full": "戒律·深罪之槛",
+      "short": "深罪",
+      "source": "C",
+      "priority": 2,
+      "tags": [
+        "tag-expired"
+      ],
+      "aliases": [
+        "4612",
+        "4613"
+      ]
+    },
+    "21162": {
+      "key": "21162",
+      "full": "纯澈圣梦",
+      "short": "纯澈",
+      "source": "G",
+      "priority": 2,
+      "tags": [
+        "tag-mahou"
+      ],
+      "aliases": [
+        "4014",
+        "4015"
+      ]
+    },
+    "21181": {
+      "key": "21181",
+      "full": "奥吉莉亚的羽翼",
+      "short": "黑天鹅",
+      "source": "B",
+      "priority": "核",
+      "tags": [
+        "tag-limited"
+      ],
+      "aliases": [
+        "4380",
+        "4381"
+      ]
+    },
+    "40258": {
+      "key": "40258",
+      "full": "领域崩坏·海中盛宴",
+      "short": "海之家",
+      "source": "G",
+      "priority": 3,
+      "tags": [
+        "tag-whitehair",
+        "tag-mahou",
+        "tag-newbie"
+      ],
+      "aliases": [
+        "4242",
+        "4243"
+      ]
+    },
+    "40289": {
+      "key": "40289",
+      "full": "“冰箱伴侣”小冰",
+      "short": "小冰",
+      "source": "B",
+      "priority": 1,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "40318": {
+      "key": "40318",
+      "full": "结缘樱树下",
+      "short": "结缘",
+      "source": "G",
+      "priority": 1,
+      "tags": [
+        "tag-mahou"
+      ]
+    },
+    "40319": {
+      "key": "40319",
+      "full": "永生锦簇",
+      "short": "永生花",
+      "source": "G",
+      "priority": 1,
+      "tags": [
+        "tag-mahou"
+      ],
+      "aliases": [
+        "4275",
+        "4276"
+      ]
+    },
+    "40331": {
+      "key": "40331",
+      "full": "鸣立之盾",
+      "short": "鸣立",
+      "source": "A",
+      "priority": 1,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "50002": {
+      "key": "50002",
+      "full": "赫柏的喜祝",
+      "short": "赫柏",
+      "source": "D",
+      "priority": 3,
+      "tags": [
+        "tag-gongming"
+      ],
+      "aliases": [
+        "2944",
+        "2945"
+      ]
+    },
+    "50017": {
+      "key": "50017",
+      "full": "破浪守护者",
+      "short": "破浪",
+      "source": "G",
+      "priority": 2,
+      "tags": [
+        "tag-mahou"
+      ]
+    },
+    "50034": {
+      "key": "50034",
+      "full": "金色舞步",
+      "short": "金舞",
+      "source": "A",
+      "priority": 2,
+      "tags": [
+        "tag-limited"
+      ]
+    },
+    "50039": {
+      "key": "50039",
+      "full": "天灯星璀·蓝花藤",
+      "short": "天灯",
+      "source": "G",
+      "priority": 2,
+      "tags": [
+        "tag-mahou"
+      ],
+      "aliases": [
+        "4237",
+        "4238"
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="崩坏学园2 社团攻略审核台：预览草稿、恢复版本、发布攻略和管理成员。">
+  <title>审核台 · 崩坏学园2 攻略工坊</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>攻略工坊</a>
+    <nav class="site-nav" aria-label="主导航"><a href="/">攻略库</a><a class="active" href="/review.html">审核台</a></nav>
+    <div class="header-actions"><span id="header-account" class="account-chip"></span><a class="btn btn-primary" href="/editor.html?new=starter">新建攻略</a></div>
+  </header>
+  <main class="review-shell">
+    <section id="review-access" class="auth-panel" hidden><h2>审核权限</h2><p>只有审核员或站长可以预览、恢复版本和发布攻略。</p><a id="review-login" class="btn btn-primary" href="/editor.html">前往登录</a></section>
+    <div id="review-workspace" hidden>
+      <div class="review-heading"><h1>审核台</h1></div>
+      <div class="review-tabs" role="tablist"><button class="btn btn-small btn-primary" type="button" data-review-tab="review">攻略审核</button><button class="btn btn-small" type="button" data-review-tab="members">成员权限</button></div>
+      <section id="review-pane" class="review-layout">
+        <div id="review-list" class="review-list" aria-label="攻略列表"></div>
+        <div id="review-preview" class="review-preview"><div class="empty-state">选择一份草稿开始审核。</div></div>
+        <div id="review-detail" class="review-detail"><div class="no-selection">还没有选择攻略。</div></div>
+      </section>
+      <section id="members-pane" class="members-pane" hidden>
+        <h2>成员权限</h2>
+        <p class="hint">成员需先注册账号。</p>
+        <form id="member-form" class="member-form">
+          <input id="member-user-id" class="input" type="text" maxlength="32" placeholder="用户名" required>
+          <input id="member-name" class="input" type="text" maxlength="40" placeholder="显示名称" required>
+          <select id="member-role" class="select"><option value="editor">编辑</option><option value="reviewer">审核员</option><option value="owner">站长</option></select>
+          <button id="member-add" class="btn btn-primary" type="submit">添加 / 更新</button>
+        </form>
+        <div id="member-list" class="member-list"></div>
+      </section>
+    </div>
+    <div class="mobile-notice"><h2>请使用桌面浏览器审核</h2><a class="btn" href="/">返回攻略库</a></div>
+  </main>
+  <script type="module" src="/assets/review.js?v=5"></script>
+</body>
+</html>

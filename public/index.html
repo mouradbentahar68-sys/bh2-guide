@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>崩坏学园2 工具</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">崩坏学园2<span>工具</span></div>
+    <nav class="tabs" id="tabs" aria-label="主导航">
+      <button class="tab is-active" data-tab="dex">图鉴</button>
+      <button class="tab" data-tab="loadout">配装</button>
+      <button class="tab" data-tab="guides">攻略</button>
+    </nav>
+    <div class="topbar-right">
+      <span class="version" id="version"></span>
+      <button class="icon-btn" id="theme-btn" aria-label="切换主题"></button>
+    </div>
+  </header>
+
+  <main>
+    <section id="dex-panel" class="panel">
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+          <input id="search-input" type="search" placeholder="搜索装备名、编号或技能" autocomplete="off" spellcheck="false">
+        </label>
+        <button class="icon-btn image-search-btn" id="image-search-btn" type="button" title="以图搜图（支持粘贴）" aria-label="以图搜图">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="m4 17 4.5-4 3.5 3 2.5-2 5.5 5"></path></svg>
+        </button>
+        <div class="filters">
+          <div class="seg" id="type-seg" role="group" aria-label="装备类型"></div>
+          <select id="rarity-select" aria-label="星级"></select>
+          <select id="base-select" aria-label="武器类型"></select>
+          <select id="series-select" aria-label="系别"></select>
+        </div>
+      </div>
+      <div class="listbar">
+        <label class="owned-toggle"><input type="checkbox" id="dex-owned"> 仅已拥有</label>
+        <span id="dex-count" class="count"></span>
+        <select id="sort-select" aria-label="排序">
+          <option value="rarity" selected>星级优先</option>
+          <option value="id">图鉴编号</option>
+          <option value="atk">满级攻击</option>
+          <option value="name">名称</option>
+        </select>
+      </div>
+      <div id="dex-grid" class="dex-grid" aria-live="polite"></div>
+      <div id="dex-sentinel" class="sentinel"></div>
+    </section>
+
+    <section id="loadout-panel" class="panel" hidden>
+      <div class="loadout">
+        <section class="character-card">
+          <div class="character-top"><span>角色</span><span class="tag" id="character-gen">二代</span></div>
+          <div class="character-art"><span id="character-art">二</span></div>
+          <div class="character-name" id="character-name">二代角色</div>
+          <select id="character-select" class="character-select" aria-label="角色"></select>
+          <div class="character-meta" id="character-meta">主动 1 / 被动 3</div>
+          <div class="character-summary" id="character-summary"></div>
+        </section>
+        <div class="loadout-main">
+          <div class="loadout-switch">
+            <select id="loadout-select" aria-label="配装列表"></select>
+            <button class="text-btn" type="button" id="loadout-add">新建</button>
+            <button class="text-btn" type="button" id="loadout-copy">复制</button>
+            <button class="text-btn" type="button" id="loadout-del">删除</button>
+            <button class="text-btn" type="button" id="optimize-open">优化</button>
+          </div>
+          <div class="loadout-head">
+            <input class="loadout-name" id="loadout-name" value="配装 1" aria-label="配装名">
+            <span class="loadout-stat">总负重 <b id="weight-total">0</b>/<input id="weight-limit" class="limit-input" type="number" value="288" min="1" aria-label="负重上限"></span>
+            <span class="loadout-stat">技能 <b id="skill-count">0</b>/6</span>
+          </div>
+          <div class="equip-grid">
+            <div id="top-slots" class="equip-row"></div>
+            <div id="bottom-slots" class="equip-row"></div>
+          </div>
+          <div class="group-head"><span>备用装备</span><span class="mini-stat">仅被技能引用时生效</span></div>
+          <div class="equip-grid backup-grid">
+            <div id="backup-top" class="equip-row"></div>
+            <div id="backup-bottom" class="equip-row"></div>
+          </div>
+          <div class="group-head"><span>赋予技能</span><span class="mini-stat">1 主动 + 3 被动</span></div>
+          <div class="grant-grid">
+            <div class="grant-slot">
+              <div class="grant-icon" id="grant-icon-active"></div>
+              <div class="grant-body">
+                <button type="button" class="grant-select" id="grant-btn-active">主动 · 未选择</button>
+                <p class="grant-desc" id="grant-desc-active"></p>
+              </div>
+            </div>
+            <div class="grant-slot">
+              <div class="grant-icon" id="grant-icon-0"></div>
+              <div class="grant-body">
+                <button type="button" class="grant-select" id="grant-btn-0">被动 1 · 未选择</button>
+                <p class="grant-desc" id="grant-desc-0"></p>
+              </div>
+            </div>
+            <div class="grant-slot">
+              <div class="grant-icon" id="grant-icon-1"></div>
+              <div class="grant-body">
+                <button type="button" class="grant-select" id="grant-btn-1">被动 2 · 未选择</button>
+                <p class="grant-desc" id="grant-desc-1"></p>
+              </div>
+            </div>
+            <div class="grant-slot">
+              <div class="grant-icon" id="grant-icon-2"></div>
+              <div class="grant-body">
+                <button type="button" class="grant-select" id="grant-btn-2">被动 3 · 未选择</button>
+                <p class="grant-desc" id="grant-desc-2"></p>
+              </div>
+            </div>
+          </div>
+          <div id="gen2-skill-group">
+            <div class="group-head"><span>角色技能</span><span id="char-skill-count" class="mini-stat"></span></div>
+            <div id="character-skills" class="source-list"></div>
+          </div>
+          <details class="talent-box" id="talent-box" hidden>
+            <summary>圣痕加成 <span id="talent-count" class="mini-stat"></span></summary>
+            <div id="talent-list" class="source-list"></div>
+          </details>
+          <details class="talent-box" id="gen2-box" hidden>
+            <summary>二代加成 <span id="gen2-count" class="mini-stat"></span></summary>
+            <div id="gen2-list" class="gen2-list"></div>
+          </details>
+          <div class="group-head"><span>特性链接</span><span id="trait-total" class="mini-stat"></span></div>
+          <div id="trait-panel" class="trait-panel"></div>
+          <div class="group-head"><span>手动乘区</span><button class="text-btn" id="reset-buffs">清零</button></div>
+          <div class="buff-grid" id="buff-grid"></div>
+        </div>
+        <aside class="loadout-side">
+          <div class="group-head"><span>候选武器</span><select id="candidate-type" class="mini-select" aria-label="武器类型"></select></div>
+          <div id="candidate-list" class="candidate-list"></div>
+          <div class="group-head"><span>结果</span></div>
+          <div id="result-list"></div>
+          <details class="skill-ref" id="skill-ref">
+            <summary id="skill-ref-summary"></summary>
+            <div id="skill-ref-list"></div>
+          </details>
+        </aside>
+      </div>
+    </section>
+    <section id="guides-panel" class="panel" hidden>
+      <div class="guides-head">
+        <div>
+          <h1 class="guides-title">最新攻略<span id="guides-version" class="guides-version"></span></h1>
+          <p class="guides-source" id="guides-source">来源：米游社</p>
+        </div>
+        <button class="ghost-btn" id="guides-refresh" type="button">刷新</button>
+      </div>
+      <div class="seg guide-seg" id="guide-seg" role="tablist" aria-label="攻略分类"></div>
+      <div id="guides-body" class="guides-body" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <dialog id="detail-dialog" class="sheet" aria-label="装备详情"></dialog>
+
+  <dialog id="picker-dialog" class="picker" aria-label="选择装备">
+    <div class="picker-head">
+      <label class="search search-small">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+        <input id="picker-search" type="search" placeholder="搜索" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="owned-toggle"><input type="checkbox" id="picker-owned" checked> 仅已拥有</label>
+      <button class="icon-btn" id="picker-close" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div id="picker-list" class="picker-list"></div>
+    <button id="picker-more" class="more-btn" hidden>加载更多</button>
+  </dialog>
+
+  <dialog id="grant-dialog" class="picker" aria-label="选择赋予技能">
+    <div class="picker-head">
+      <strong id="grant-dialog-title" class="grant-dialog-title">选择赋予技能</strong>
+      <button class="icon-btn" id="grant-close" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div id="grant-list" class="picker-list"></div>
+  </dialog>
+
+  <dialog id="optimize-dialog" class="picker optimize-dialog" aria-label="优化喷雾套">
+    <div class="picker-head">
+      <strong class="grant-dialog-title">优化喷雾套</strong>
+      <button class="icon-btn" id="optimize-close" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="optimize-form">
+      <label>目标 <select id="optimize-target"><option value="burst">全开</option><option value="stable">稳定</option></select></label>
+      <label>范围 <select id="optimize-scope"><option value="core">固定核心</option><option value="badges">换武器 + 徽章</option></select></label>
+      <label>来源 <select id="optimize-source"><option value="exchange" selected>已有 + 可兑换</option><option value="owned">已有</option><option value="all">全部（含抽取）</option></select></label>
+      <button class="ghost-btn primary" id="optimize-run" type="button">开始</button>
+      <span id="optimize-status" class="optimize-status"></span>
+    </div>
+    <div class="optimize-filter">
+      <span id="optimize-excluded">已排除 0 件</span>
+      <button class="text-btn" id="optimize-exclude-draw" type="button">排除全部抽取</button>
+      <button class="text-btn" id="optimize-clear-excluded" type="button">清空</button>
+    </div>
+    <div id="optimize-summary" class="optimize-summary"></div>
+    <div id="optimize-results" class="optimize-results"></div>
+    <div class="optimize-foot"><a class="text-btn" href="/calibration" target="_blank" rel="noopener">校准回归</a><span>按满破 · 整套增益 · 其他武器自身伤害未建模</span></div>
+  </dialog>
+
+  <dialog id="image-search-dialog" class="image-search" aria-label="以图搜图">
+    <div class="image-search-head">
+      <strong>以图搜图</strong>
+      <button class="icon-btn" id="image-search-close" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="image-search-body">
+      <div class="image-search-empty" id="image-search-empty">
+        <p class="image-search-empty-title">⌘V 粘贴图片</p>
+        <p class="image-search-hint">或拖图 / 选择文件</p>
+        <div class="image-search-actions">
+          <button class="ghost-btn primary" id="image-search-paste" type="button">粘贴图片</button>
+          <button class="text-btn" id="image-search-pick-empty" type="button">选择文件</button>
+        </div>
+        <span class="image-search-status" id="image-search-empty-status"></span>
+      </div>
+      <div class="image-search-crop" id="image-search-crop" hidden>
+        <div class="image-crop-stage" id="image-crop-stage">
+          <canvas id="image-crop-canvas"></canvas>
+          <div class="image-crop-box" id="image-crop-box" hidden></div>
+        </div>
+        <p class="image-search-hint">非方形图拖一个方框框住图标。</p>
+        <div class="image-search-actions">
+          <button class="text-btn" id="image-search-pick" type="button">换一张</button>
+          <button class="ghost-btn primary" id="image-search-run" type="button">搜索</button>
+          <span class="image-search-status" id="image-search-status"></span>
+        </div>
+        <div class="image-search-results" id="image-search-results"></div>
+      </div>
+    </div>
+    <input type="file" id="image-search-file" accept="image/*" hidden>
+  </dialog>
+
+  <div id="toast" class="toast" hidden><span id="toast-text"></span><button id="toast-action" class="text-btn" type="button">撤回</button></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

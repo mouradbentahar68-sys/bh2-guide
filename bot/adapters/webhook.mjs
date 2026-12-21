@@ -1,0 +1,79 @@
+import http from 'node:http';
+import crypto from 'node:crypto';
+
+function safeSecretMatch(provided, expected) {
+  const a = Buffer.from(String(provided || ''));
+  const b = Buffer.from(String(expected || ''));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function startWebhookAdapter({ assistant, config }) {
+  const allowedGroups = new Set((config.botAllowedGroups || []).map(String));
+  const secret = config.webhookSecret || '';
+
+  const server = http.createServer(async (req, res) => {
+    const send = (status, body) => {
+      const json = Buffer.from(JSON.stringify(body));
+      res.writeHead(status, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': json.length,
+      });
+      res.end(json);
+    };
+
+    try {
+      const url = new URL(req.url, 'http://localhost');
+
+      if (url.pathname === '/health' && req.method === 'GET') {
+        const snap = assistant.store.get();
+        return send(200, {
+          ok: true,
+          guildMounted: snap.guild.mounted,
+          buildCount: snap.builds.length,
+        });
+      }
+
+      if (url.pathname === '/webhook' && req.method === 'POST') {
+        if (secret) {
+          const authHeader = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+          const headerSecret = String(req.headers['x-webhook-secret'] || authHeader);
+          if (!safeSecretMatch(headerSecret, secret)) {
+            return send(401, { ok: false, error: 'unauthorized' });
+          }
+        }
+
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of req) {
+          total += chunk.length;
+          if (total > 256 * 1024) return send(413, { ok: false, error: 'payload_too_large' });
+          chunks.push(chunk);
+        }
+        const payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        const groupId = payload.groupId ? String(payload.groupId) : '';
+        if (groupId && allowedGroups.size > 0 && !allowedGroups.has(groupId)) {
+          return send(200, { ok: true, ignored: true, reply: null });
+        }
+
+        const reply = assistant.handleMessage(String(payload.text || ''), {
+          mentioned: payload.mentioned ?? true,
+          userId: payload.userId ? String(payload.userId) : '',
+          groupId,
+          adapter: 'webhook',
+        });
+        return send(200, { ok: true, reply });
+      }
+
+      return send(404, { ok: false, error: 'not_found' });
+    } catch (err) {
+      return send(400, { ok: false, error: err.message || 'bad_request' });
+    }
+  });
+
+  server.listen(config.webhookPort, config.webhookHost, () => {
+    console.log(`[Webhook Bot] 已监听 http://${config.webhookHost}:${config.webhookPort}/webhook`);
+  });
+
+  return server;
+}

@@ -1,0 +1,21 @@
+{
+  "updated": "2026-12-01",
+  "characters": {
+    "gen1": [
+      { "id": "4001", "name": "琪亚娜·卡斯兰娜" },
+      { "id": "4002", "name": "雷电芽衣" },
+      { "id": "4003", "name": "布洛妮娅·扎伊切克" }
+    ],
+    "gen2": [
+      { "id": "karin", "name": "卡琳" },
+      { "id": "akulia", "name": "阿库莉亚" },
+      { "id": "bronya2", "name": "布洛妮娅" }
+    ]
+  },
+  "defaults": {
+    "characterTalents": "optimal",
+    "equipmentRarity": "max",
+    "skillBreak": "max",
+    "skillBreakStates": ["0", "max"]
+  }
+}

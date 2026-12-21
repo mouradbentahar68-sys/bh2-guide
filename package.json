@@ -1,0 +1,21 @@
+{
+  "name": "bh2-guide",
+  "version": "1.0.0",
+  "description": "崩坏学园2 开源攻略与配装助手：查装备、看配装、找下位替代，支持各社团挂载私有团战作业与团规",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "update": "node update.mjs",
+    "bot": "node bot/index.mjs",
+    "bot:cli": "node bot/cli-repl.mjs",
+    "guide": "GUIDE_HOST=0.0.0.0 PORT=4281 node guide-studio/dev/server.mjs",
+    "guide:local": "PORT=4281 node guide-studio/dev/server.mjs",
+    "guide:cli": "GUIDE_URL=http://127.0.0.1:4281 node guide-studio/dev/guide-cli.mjs",
+    "guide:check": "node --test guide-studio/dev/equip-lookup.test.mjs",
+    "guide:test": "node --test guide-studio/dev/*.test.mjs",
+    "guide:icons": "node guide-studio/scripts/import-icons.mjs",
+    "test": "node --test core/*.test.mjs guide-studio/dev/*.test.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs"
+  }
+}

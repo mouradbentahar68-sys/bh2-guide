@@ -1,0 +1,103 @@
+{
+  "note": "Link 图标，来自社团截图；key 不变替换。",
+  "links": [
+    {
+      "key": "link-furao",
+      "name": "富饶",
+      "file": "data/links/link-furao.png",
+      "w": 141,
+      "h": 141
+    },
+    {
+      "key": "link-caijue",
+      "name": "裁决",
+      "file": "data/links/link-caijue.png",
+      "w": 141,
+      "h": 141
+    },
+    {
+      "key": "link-baonu",
+      "name": "暴怒",
+      "file": "data/links/link-baonu.png",
+      "w": 140,
+      "h": 141
+    },
+    {
+      "key": "link-lingdong",
+      "name": "灵动",
+      "file": "data/links/link-lingdong.png",
+      "w": 140,
+      "h": 141
+    },
+    {
+      "key": "link-baolie",
+      "name": "爆裂",
+      "file": "data/links/link-baolie.png",
+      "w": 141,
+      "h": 141
+    },
+    {
+      "key": "link-xunshou",
+      "name": "迅手",
+      "file": "data/links/link-xunshou.png",
+      "w": 141,
+      "h": 141
+    },
+    {
+      "key": "link-shenxing",
+      "name": "神行",
+      "file": "data/links/link-shenxing.png",
+      "w": 140,
+      "h": 141
+    },
+    {
+      "key": "link-tiegou",
+      "name": "铁骨",
+      "file": "data/links/link-tiegou.png",
+      "w": 141,
+      "h": 141
+    },
+    {
+      "key": "link-nulei",
+      "name": "怒雷",
+      "file": "data/links/link-nulei.png",
+      "w": 138,
+      "h": 137
+    },
+    {
+      "key": "link-mifa",
+      "name": "秘法",
+      "file": "data/links/link-mifa.png",
+      "w": 137,
+      "h": 137
+    },
+    {
+      "key": "link-lieyan",
+      "name": "烈焰",
+      "file": "data/links/link-lieyan.png",
+      "w": 138,
+      "h": 137
+    },
+    {
+      "key": "link-hanbing",
+      "name": "寒冰",
+      "file": "data/links/link-hanbing.png",
+      "w": 136,
+      "h": 138
+    },
+    {
+      "key": "link-zhangang",
+      "name": "斩钢",
+      "file": "data/links/link-zhangang.png",
+      "w": 137,
+      "h": 137
+    },
+    {
+      "key": "link-mengdu",
+      "name": "猛毒",
+      "file": "data/links/link-mengdu.png",
+      "w": 137,
+      "h": 137
+    }
+  ]
+}

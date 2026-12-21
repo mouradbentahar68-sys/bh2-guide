@@ -1,0 +1,292 @@
+{
+  "title": "空想星灵·水瓶",
+  "subtitle": "",
+  "version": {
+    "ver": "Ver 13.5"
+  },
+  "core": {
+    "items": [
+      {
+        "name": "奥吉莉亚",
+        "label": "奥吉莉娅（黑天鹅）",
+        "key": "4381",
+        "source": "B",
+        "priority": "核",
+        "stars": 7,
+        "meta": "B · 核 · 7★"
+      },
+      {
+        "name": "结缘樱树下",
+        "label": "结缘",
+        "key": "40318",
+        "source": "G",
+        "priority": 1,
+        "stars": 6,
+        "meta": "G · ①"
+      }
+    ],
+    "note": "结缘单独列出，可作为无黑天鹅的第二核心，不与黑天鹅同时携带。"
+  },
+  "columns": [
+    {
+      "title": "衣",
+      "items": [
+        {
+          "name": "金色舞步",
+          "key": "50034",
+          "source": "A",
+          "priority": 2,
+          "label": "金色舞步"
+        },
+        {
+          "name": "天灯星璀·蓝花藤",
+          "key": "50039",
+          "source": "G",
+          "priority": 2,
+          "stars": 7,
+          "label": "天灯"
+        },
+        {
+          "name": "枪弹天使",
+          "key": "4422",
+          "source": "A",
+          "priority": 2,
+          "label": "枪弹"
+        },
+        {
+          "name": "破浪守护者",
+          "key": "50017",
+          "source": "G",
+          "priority": 2,
+          "label": "破浪"
+        },
+        {
+          "name": "赫柏的饷宴",
+          "key": "2945",
+          "source": "D",
+          "priority": 3,
+          "stars": 6,
+          "label": "赫柏"
+        }
+      ]
+    },
+    {
+      "title": "主C",
+      "items": [
+        {
+          "name": "活力之瓶",
+          "key": "3431",
+          "source": "F",
+          "label": "活力之瓶"
+        },
+        {
+          "name": "雷鸣萨迦",
+          "key": "21040",
+          "source": "B",
+          "priority": 1,
+          "label": "雷鸣萨迦"
+        },
+        {
+          "name": "神曲·群星",
+          "key": "4384",
+          "source": "A",
+          "priority": 2,
+          "label": "神曲"
+        }
+      ]
+    },
+    {
+      "title": "辅助",
+      "items": [
+        {
+          "name": "奥吉莉亚",
+          "key": "4381",
+          "source": "B",
+          "priority": "核",
+          "stars": 7,
+          "label": "奥吉莉娅（黑天鹅）"
+        },
+        {
+          "name": "彩虹冰饮",
+          "key": "21095",
+          "source": "A",
+          "priority": 1,
+          "label": "彩虹冰饮"
+        },
+        {
+          "name": "纯澈圣梦",
+          "key": "21162",
+          "source": "G",
+          "priority": 1,
+          "stars": 7,
+          "label": "纯澈"
+        },
+        {
+          "name": "战神牛奶罐",
+          "key": "21037",
+          "source": "B",
+          "priority": 2,
+          "label": "牛奶罐"
+        },
+        {
+          "name": "戒律·深罪之槛",
+          "key": "21130",
+          "source": "C",
+          "priority": 2,
+          "stars": 7,
+          "label": "深罪"
+        },
+        {
+          "name": "恰卡纳",
+          "key": "3965",
+          "source": "D",
+          "priority": 3,
+          "stars": 7,
+          "label": "恰"
+        }
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "name": "结缘樱树下",
+      "key": "40318",
+      "source": "G",
+      "priority": 1,
+      "label": "结缘"
+    },
+    {
+      "name": "鸣立之盾",
+      "key": "40331",
+      "source": "A",
+      "priority": 1,
+      "label": "鸣立"
+    },
+    {
+      "name": "“冰箱伴侣”小冰",
+      "key": "40289",
+      "source": "B",
+      "priority": 1,
+      "label": "小冰"
+    },
+    {
+      "name": "永生花",
+      "key": "4276",
+      "source": "G",
+      "priority": 1,
+      "stars": 7,
+      "label": "永生花"
+    },
+    {
+      "name": "灾祸之兽",
+      "key": "4401",
+      "source": "A",
+      "priority": 2,
+      "label": "灾祸"
+    },
+    {
+      "name": "领域崩坏·海之家",
+      "key": "4243",
+      "source": "G",
+      "priority": 3,
+      "stars": 7,
+      "label": "海之家"
+    },
+    {
+      "name": "罗生门·夜色无尽",
+      "key": "4715",
+      "source": "D",
+      "priority": 3,
+      "stars": 7,
+      "label": "罗生门",
+      "note": "限雷鸣萨迦"
+    }
+  ],
+  "familiars": [
+    {
+      "name": "天之幼子",
+      "key": "4749",
+      "stars": 7,
+      "label": "天子"
+    },
+    {
+      "name": "虚之幼子",
+      "key": "4360",
+      "stars": 7,
+      "label": "虚子"
+    },
+    {
+      "name": "缇娅&露娅",
+      "key": "3121",
+      "stars": 7,
+      "label": "缇&露",
+      "note": "绑定 开关 C"
+    }
+  ],
+  "characters": [
+    {
+      "name": "布洛妮娅·扎伊切克",
+      "key": "char-bronya",
+      "label": "大鸭"
+    },
+    {
+      "name": "蒂亚拉·星灯",
+      "key": "char-tiara",
+      "label": "蒂亚拉"
+    },
+    {
+      "name": "无色辉火",
+      "key": "char-kika",
+      "label": "辉火"
+    },
+    {
+      "name": "阿库莉亚·赫萝普特",
+      "key": "char-akulia",
+      "label": "阿库"
+    }
+  ],
+  "notes": [
+    "破浪、小冰、天灯等能量属性增益只能给空想水瓶",
+    "雷鸣萨迦、神曲根据伤害需求环境上场",
+    "灾祸：载弹大溢出时代，增幅与海之家差距不大"
+  ],
+  "game": "崩坏学园2",
+  "portrait": "/assets/spirits/aquarius-bg.webp",
+  "theme": {
+    "accent": "#8d78d2"
+  },
+  "loadout": {
+    "active": [
+      {
+        "key": "skill-spray-active",
+        "label": "空想喷雾"
+      }
+    ],
+    "passive": [
+      {
+        "key": "skill-spray-passive-1",
+        "label": ""
+      },
+      {
+        "key": "skill-spray-passive-2",
+        "label": "活力之瓶"
+      },
+      {
+        "key": "skill-spray-passive-3",
+        "label": "旺盛活力"
+      }
+    ],
+    "link": [
+      {
+        "key": "skill-spray-link-1"
+      },
+      {
+        "key": "skill-spray-link-2"
+      }
+    ],
+    "notes": [
+      "活力之瓶超限后，一样优先水瓶主动",
+      "全伤优先，载弹叠不起来先放放"
+    ]
+  }
+}

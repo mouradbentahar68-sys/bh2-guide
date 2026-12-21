@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="崩坏学园2 社团攻略工坊：搜索图标、拖拽排版、审核发布并导出高清攻略图。">
+  <title>攻略库 · 崩坏学园2 攻略工坊</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>攻略工坊</a>
+    <nav class="site-nav" aria-label="主导航">
+      <a class="active" href="/">攻略库</a>
+      <a href="/review.html">审核台</a>
+    </nav>
+    <div class="header-actions">
+      <span id="header-account" class="account-chip"></span>
+      <a id="header-primary" class="btn btn-primary" href="/editor.html?new=starter">新建攻略</a>
+    </div>
+  </header>
+  <main class="home-main">
+    <section class="page-heading">
+      <div>
+        <h1>社团攻略库</h1>
+      </div>
+    </section>
+    <section id="guide-grid" class="guide-grid" aria-live="polite">
+      <div class="loading-state"><span class="spinner"></span>正在读取已发布攻略…</div>
+    </section>
+  </main>
+  <script type="module" src="/assets/home.js?v=5"></script>
+</body>
+</html>

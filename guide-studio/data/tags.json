@@ -1,0 +1,76 @@
+{
+  "note": "条件标签图例；来自社团绿底图。",
+  "tags": [
+    {
+      "key": "tag-limited",
+      "name": "限定",
+      "file": "data/legend-source/tag-limited.png",
+      "w": 124,
+      "h": 130
+    },
+    {
+      "key": "tag-4over",
+      "name": "至少4超限",
+      "file": "data/legend-source/tag-4over.png",
+      "w": 129,
+      "h": 128
+    },
+    {
+      "key": "tag-linxlang",
+      "name": "琳琅屋虚轴之庭",
+      "file": "data/legend-source/tag-linxlang.png",
+      "w": 130,
+      "h": 130
+    },
+    {
+      "key": "tag-whitehair",
+      "name": "需要白毛",
+      "file": "data/legend-source/tag-whitehair.png",
+      "w": 115,
+      "h": 125,
+      "placement": "left"
+    },
+    {
+      "key": "tag-mahou",
+      "name": "魔法少女和联动装备",
+      "file": "data/legend-source/tag-mahou.png",
+      "w": 124,
+      "h": 117
+    },
+    {
+      "key": "tag-maplimited",
+      "name": "限定地图装",
+      "file": "data/legend-source/tag-maplimited.png",
+      "w": 130,
+      "h": 127
+    },
+    {
+      "key": "tag-gongming",
+      "name": "共鸣屋和8000碎",
+      "file": "data/legend-source/tag-gongming.png",
+      "w": 115,
+      "h": 130
+    },
+    {
+      "key": "tag-expired",
+      "name": "绝版联动",
+      "file": "data/legend-source/tag-expired.png",
+      "w": 112,
+      "h": 119
+    },
+    {
+      "key": "tag-newbie",
+      "name": "萌新池子",
+      "file": "data/legend-source/tag-newbie.png",
+      "w": 126,
+      "h": 113
+    },
+    {
+      "key": "tag-stigmata",
+      "name": "关键圣痕3/3",
+      "file": "data/legend-source/tag-stigmata.png",
+      "w": 130,
+      "h": 134
+    }
+  ]
+}

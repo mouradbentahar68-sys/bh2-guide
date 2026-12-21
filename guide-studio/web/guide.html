@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查看崩坏学园2 社团攻略并下载高清 PNG。">
+  <title>攻略查看 · 崩坏学园2 攻略工坊</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css?v=13">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>攻略工坊</a>
+  </header>
+  <main class="viewer-shell">
+    <section class="viewer-heading">
+      <div><h1 id="viewer-title">攻略查看</h1><p id="viewer-meta"></p></div>
+      <div class="viewer-actions">
+        <button id="zoom-out" class="btn btn-small btn-ghost viewer-zoom" type="button" aria-label="缩小">−</button>
+        <button id="zoom-fit" class="btn btn-small btn-ghost" type="button">适应</button>
+        <button id="zoom-in" class="btn btn-small btn-ghost viewer-zoom" type="button" aria-label="放大">+</button>
+        <span id="zoom-label" class="zoom-label">100%</span>
+        <button id="download-btn" class="btn btn-primary" type="button" disabled>下载 PNG</button>
+      </div>
+    </section>
+    <section id="viewer-mount" class="viewer-mount"><div class="loading-state"><span class="spinner"></span>正在读取攻略…</div></section>
+  </main>
+  <script src="/assets/vendor/html-to-image.js"></script>
+  <script type="module" src="/assets/viewer.js?v=10"></script>
+</body>
+</html>

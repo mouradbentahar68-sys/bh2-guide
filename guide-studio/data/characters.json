@@ -1,0 +1,53 @@
+{
+  "note": "二代角色图标，来自社团提供的截图；全名参考米游社/百科。替换时保持 key 不变。",
+  "characters": [
+    {
+      "key": "char-karin",
+      "short": "卡琳",
+      "full": "卡琳·梅莉德",
+      "file": "data/characters/char-karin.png"
+    },
+    {
+      "key": "char-akulia",
+      "short": "阿库",
+      "full": "阿库莉亚·赫萝普特",
+      "file": "data/characters/char-akulia.png"
+    },
+    {
+      "key": "char-laniet",
+      "short": "拉妮",
+      "full": "拉妮艾特·戈尔迪乌斯·德·尤米尼斯",
+      "file": "data/characters/char-laniet.png"
+    },
+    {
+      "key": "char-tiara",
+      "short": "蒂亚拉",
+      "full": "蒂亚拉·星灯",
+      "file": "data/characters/char-tiara.png"
+    },
+    {
+      "key": "char-rie",
+      "short": "小红",
+      "full": "红理惠",
+      "file": "data/characters/char-rie.png"
+    },
+    {
+      "key": "char-bronya",
+      "short": "大鸭",
+      "full": "布洛妮娅·扎伊切克",
+      "file": "data/characters/char-bronya.png"
+    },
+    {
+      "key": "char-kouran",
+      "short": "煌嵐",
+      "full": "煌嵐",
+      "file": "data/characters/char-kouran.png"
+    },
+    {
+      "key": "char-kika",
+      "short": "辉火",
+      "full": "无色辉火",
+      "file": "data/characters/char-kika.png"
+    }
+  ]
+}

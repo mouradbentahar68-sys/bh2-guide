@@ -1,0 +1,36 @@
+{
+  "note": "iPhone 镜像窗口内的固定点击坐标（截图 690x356，坐标与截图 1:1）。只记录实际验证过的位置。",
+  "window": { "width": 690, "height": 356 },
+  "navigation": {
+    "back": [58, 102]
+  },
+  "limitBreak": {
+    "page": "角色详情页左侧限解树",
+    "degrees": {
+      "1": [88, 150],
+      "2": [88, 200],
+      "3": [88, 250],
+      "4": [88, 300]
+    },
+    "treeScroll": { "from": [90, 330], "to": [90, 250], "note": "树需要下移时小幅上滑；节点会整体上移" },
+    "rightPanel": "右侧显示当前选中节点的名称、限解度、效果、消耗与激活状态"
+  },
+  "baseLevelPopup": {
+    "open": "点角色页的「基础等级」",
+    "center": [345, 178],
+    "linesPerScreen": 10,
+    "scroll": { "from": [345, 190], "to": [345, 155], "note": "小幅上滑；若无效则手动滑" },
+    "readPattern": "Lv1-50；每 5 级一个技能，其余为属性；共 5 个技能"
+  },
+  "warehouse": {
+    "gridX": [170, 237, 303, 370, 436, 502, 569],
+    "rows": { "row1": 134, "row2": 211, "bottomRow": 310 },
+    "tabs": { "badge": [92, 212], "pet": [92, 248] },
+    "note": "最底下一行点击 y=310；普通行 y=134/211"
+  },
+  "unverified": {
+    "characterSelect": "角色切换入口/坐标未记录",
+    "masterySkillCards": "四个精通技能图标的位置未记录（由你手动打开）",
+    "limitBreakEntry": "限解页入口未记录（由你手动打开）"
+  }
+}

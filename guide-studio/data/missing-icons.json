@@ -1,0 +1,1286 @@
+{
+  "generatedAt": "2026-11-26T12:13:12.111Z",
+  "generator": "guide-studio/scripts/fetch-missing-icons.mjs",
+  "sourceOfTruth": "public/data/merged.json",
+  "summary": {
+    "total": 16,
+    "found": 0,
+    "placeholder": 16,
+    "missing": 0
+  },
+  "entries": [
+    {
+      "key": "1486",
+      "title": "bilibili·22娘",
+      "type": "weapon",
+      "rarity": 4,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/1486.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/1486.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/1486.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/1486.png",
+          "result": "invalid-image",
+          "detail": "非方形（512×192），疑似横幅或占位图"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/1486.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/1486.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/1486.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "icon-index-same-title",
+          "url": null,
+          "result": "alias-only",
+          "detail": "1013(5★), 1014(6★)"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "alias-only",
+          "detail": "1014(6★), 1013(5★)"
+        }
+      ],
+      "aliasCandidates": [
+        {
+          "key": "1013",
+          "rarity": 5,
+          "icon": "/assets/icons/1013.webp",
+          "local": true
+        },
+        {
+          "key": "1014",
+          "rarity": 6,
+          "icon": "/assets/icons/1014.webp",
+          "local": true
+        }
+      ],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/1486.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "1487",
+      "title": "bilibili·22娘",
+      "type": "weapon",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/1487.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/1487.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/1487.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/1487.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/1487.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/1487.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/1487.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "icon-index-same-title",
+          "url": null,
+          "result": "alias-only",
+          "detail": "1013(5★), 1014(6★)"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "alias-only",
+          "detail": "1014(6★), 1013(5★)"
+        }
+      ],
+      "aliasCandidates": [
+        {
+          "key": "1013",
+          "rarity": 5,
+          "icon": "/assets/icons/1013.webp",
+          "local": true
+        },
+        {
+          "key": "1014",
+          "rarity": 6,
+          "icon": "/assets/icons/1014.webp",
+          "local": true
+        }
+      ],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/1487.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21201",
+      "title": "凤引云音",
+      "type": "weapon",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21201.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21201.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21201.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21201.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21201.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21201.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21201.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21201.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21202",
+      "title": "凤引云音",
+      "type": "weapon",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21202.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21202.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21202.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21202.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21202.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21202.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21202.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21202.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.109Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21203",
+      "title": "极意厨刀",
+      "type": "weapon",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21203.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21203.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21203.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21203.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21203.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21203.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21203.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21203.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21204",
+      "title": "极意厨刀",
+      "type": "weapon",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21204.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21204.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21204.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21204.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21204.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21204.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21204.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21204.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21205",
+      "title": "莱茵的清算",
+      "type": "weapon",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21205.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21205.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21205.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21205.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21205.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21205.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21205.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21205.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "21206",
+      "title": "莱茵的清算",
+      "type": "weapon",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21206.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/21206.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/21206.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/21206.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/21206.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/21206.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/21206.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/21206.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "28026",
+      "title": "雷鸣萨迦",
+      "type": "weapon",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/28026.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/28026.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/28026.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/28026.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/28026.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/28026.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/28026.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "icon-index-same-title",
+          "url": null,
+          "result": "alias-only",
+          "detail": "21039(5★), 21040(6★)"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [
+        {
+          "key": "21039",
+          "rarity": 5,
+          "icon": "/assets/icons/21039.webp",
+          "local": true
+        },
+        {
+          "key": "21040",
+          "rarity": 6,
+          "icon": "/assets/icons/21040.webp",
+          "local": true
+        }
+      ],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/28026.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "40349",
+      "title": "摸鱼女仆之证",
+      "type": "passiveSkill",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40349.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/40349.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/40349.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/40349.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/40349.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/40349.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40349.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/40349.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "40350",
+      "title": "摸鱼女仆之证",
+      "type": "passiveSkill",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40350.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/40350.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/40350.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/40350.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/40350.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/40350.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40350.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/40350.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "40351",
+      "title": "反弦惊鸿",
+      "type": "passiveSkill",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40351.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/40351.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/40351.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/40351.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/40351.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/40351.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40351.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/40351.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "40352",
+      "title": "反弦惊鸿",
+      "type": "passiveSkill",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40352.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/40352.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/40352.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/40352.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/40352.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/40352.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/40352.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/40352.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "50040",
+      "title": "肉堡站点的制服",
+      "type": "costume",
+      "rarity": 5,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50040.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/50040.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/50040.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/50040.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/50040.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/50040.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50040.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/50040.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "50041",
+      "title": "肉堡站点的制服",
+      "type": "costume",
+      "rarity": 6,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50041.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/50041.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/50041.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/50041.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/50041.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/50041.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50041.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/50041.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    },
+    {
+      "key": "50042",
+      "title": "灵姬美音天",
+      "type": "costume",
+      "rarity": 7,
+      "status": "placeholder",
+      "attempts": [
+        {
+          "source": "official-cdn-icon-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50042.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-icon-benghuai",
+          "url": "https://static-image.benghuai.com/hsod2_webview/images/broadcast_top/equip_icon/png/50042.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-cdn-webp-mihoyo",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/webp/50042.webp",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "official-website-art",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_website/50042.png",
+          "result": "http-404",
+          "detail": "application/xml"
+        },
+        {
+          "source": "github-hsod2",
+          "url": "https://raw.githubusercontent.com/RedBeanN/HSoD2/master/up-list/public/images/equip-icons/50042.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "github-hsod2-fork",
+          "url": "https://raw.githubusercontent.com/organization202510/HSoD2/master/up-list/public/images/equip-icons/50042.png",
+          "result": "http-404",
+          "detail": "text/plain; charset=utf-8"
+        },
+        {
+          "source": "wayback-official-cdn",
+          "url": "https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/50042.png",
+          "result": "no-snapshot",
+          "detail": "无归档快照"
+        },
+        {
+          "source": "github-hsod2illustrate",
+          "url": "https://github.com/RedBeanN/HSoD2Illustrate",
+          "result": "no-icons",
+          "detail": "该仓库只包含 merged/beta/original JSON 与类型定义，没有图标文件"
+        },
+        {
+          "source": "miyoushe-bh2-wiki",
+          "url": "https://www.miyoushe.com/bh2/wiki/",
+          "result": "no-public-api",
+          "detail": "页面为前端 SPA；探测 bbs-api.miyoushe.com/bh2/wapi/getWikiHome|getWikiList 均返回 404，没有按 id/img 取图的公开接口"
+        },
+        {
+          "source": "official-data-api",
+          "url": "https://www.benghuai.com/data/getData",
+          "result": "no-same-title",
+          "detail": "官网装备接口中没有同名条目"
+        }
+      ],
+      "aliasCandidates": [],
+      "files": {
+        "png": null,
+        "webp": "guide-studio/web/assets/icons/50042.webp"
+      },
+      "updatedAt": "2026-11-26T12:13:12.110Z",
+      "note": "公开来源没有该 key 的方形图标；已生成 96px 透明底“缺图”占位 WebP，仅用于编辑台占位，不代表真实图标。"
+    }
+  ]
+}

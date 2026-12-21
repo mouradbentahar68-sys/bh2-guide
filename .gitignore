@@ -1,0 +1,65 @@
+# 环境变量与密钥（绝不入库）
+.env
+.env.local
+.env.*.local
+
+# 社团私有数据目录（核心防线：团规、团战作业、私有配装、社团素材）
+guild-data/
+
+# 运行期缓存与日志
+cache/
+*.log
+*.pid
+
+# Node / Python / OS / 编辑器杂项
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+PROJECT_SURVEY.md
+
+# 攻略工坊本地数据库、云端部署配置与备份
+guide-studio/dev/.data/
+guide-studio/.攻略工坊.qoder.site
+*.qoder.site
+guide-studio/data/.compose-gpt-water.json
+guide-studio/web/data/*.bak
+
+# 社团专属看板娘素材（请放在 guild-data/assets/）
+guide-studio/data/mascots/
+guide-studio/web/assets/icons/mascot-*
+
+# 个人本地仓库与角色配置（仓库内仅保留 *.example.json）
+public/data/inventory.json
+public/data/profile.json
+public/data/local-guides.json
+
+# 大体积可拉取/可生成资源（通过 npm run update 拉取或本地脚本生成，不进 Git）
+public/data/merged.json
+public/data/icon-vectors.json
+public/icons/equips/
+public/icons/characters/
+public/guides/*.png
+public/guides/*.jpg
+public/guides/*.webp
+
+guide-studio/web/assets/icons/[0-9]*.webp
+guide-studio/web/assets/icons/spirit-*.png
+guide-studio/web/assets/icons/spirit-*.webp
+guide-studio/web/assets/spirits/
+guide-studio/web/assets/fonts/*.otf
+guide-studio/data/spirits/*.png
+guide-studio/data/backgrounds/*.png
+guide-studio/data/backgrounds/*.jpg
+guide-studio/data/decor-source/*.png
+guide-studio/data/legend-source/*.png
+guide-studio/data/examples/*.png
+guide-studio/data/examples/*.jpg
+guide-studio/data/references/
+
+# 编译产物与海报大图底稿
+tools/ocr/ocr
+tools/poster/*.png
+tools/poster/*.jpg
+tools/poster/*.npy

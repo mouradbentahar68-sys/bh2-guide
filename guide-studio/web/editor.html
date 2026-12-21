@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="崩坏学园2 攻略图在线编辑台：图标搜索、拖拽排版、背景上传、图层管理、保存与导出。">
+  <title>攻略编辑台 · 崩坏学园2 攻略工坊</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css?v=12">
+</head>
+<body>
+  <div id="studio" class="studio" hidden>
+    <header class="studio-topbar">
+      <a class="studio-brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>工坊</a>
+      <input id="guide-title" class="guide-title-input" type="text" maxlength="40" aria-label="攻略标题" placeholder="攻略标题">
+      <span id="save-state" class="save-state">已保存</span>
+      <span class="topbar-spacer"></span>
+      <button id="undo-btn" class="tool-btn" type="button" title="撤销（⌘Z）" aria-label="撤销" data-icon="undo"></button>
+      <button id="redo-btn" class="tool-btn" type="button" title="重做（⌘⇧Z）" aria-label="重做" data-icon="redo"></button>
+      <button id="preview-btn" class="btn btn-small btn-ghost" type="button">预览</button>
+      <button id="export-btn" class="btn btn-small" type="button">导出 PNG</button>
+      <button id="submit-btn" class="btn btn-small" type="button">提交审核</button>
+      <button id="publish-btn" class="btn btn-small btn-primary" type="button" hidden>发布</button>
+      <a class="btn btn-small btn-ghost" href="/review.html">审核台</a>
+      <span id="editor-account" class="account-chip"></span>
+      <button id="logout-btn" class="btn btn-small btn-ghost" type="button">退出</button>
+    </header>
+
+    <div class="studio-body">
+      <aside class="library-panel" aria-label="素材库">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" type="button" data-library-tab="icons">图标</button>
+          <button class="panel-tab" type="button" data-library-tab="background">背景</button>
+          <button class="panel-tab" type="button" data-library-tab="document">文档</button>
+        </div>
+        <div id="icons-pane" class="panel-pane">
+          <div class="library-tools">
+            <div class="search-wrap"><span data-icon="search"></span><input id="icon-search" class="input" type="search" placeholder="搜索装备、角色、使魔…" autocomplete="off"></div>
+            <select id="icon-type" class="select" aria-label="图标类型"><option value="">全部类型</option></select>
+          </div>
+          <div id="icon-results" class="icon-results" aria-live="polite"></div>
+          <div id="icon-count" class="icon-count">正在读取图标库…</div>
+        </div>
+        <div id="background-pane" class="panel-pane" hidden>
+          <div class="background-controls">
+            <div class="field"><label for="bg-color">画布底色</label><input id="bg-color" class="color-input" type="color" value="#f4f1ea"></div>
+            <div class="field">
+              <label>背景图片</label>
+              <button id="bg-upload" class="upload-drop" type="button"><strong>上传背景图（≤8 MB）</strong></button>
+              <input id="bg-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              <p id="bg-asset-state" class="hint">未上传</p>
+            </div>
+            <div class="field-row">
+              <div class="field"><label for="bg-fit">填充方式</label><select id="bg-fit" class="select"><option value="cover"> cover 填满</option><option value="contain">contain 完整显示</option><option value="fill">fill 拉伸</option></select></div>
+              <div class="field"><label for="bg-overlay-color">遮罩颜色</label><input id="bg-overlay-color" class="color-input" type="color" value="#000000"></div>
+            </div>
+            <div class="field"><label for="bg-overlay">遮罩浓度 <span id="bg-overlay-value">0%</span></label><input id="bg-overlay" class="range-input" type="range" min="0" max="1" step="0.05" value="0"></div>
+            <button id="bg-clear" class="btn btn-small btn-ghost" type="button">移除背景图片</button>
+          </div>
+        </div>
+        <div id="document-pane" class="panel-pane" hidden>
+          <div class="document-controls">
+            <div class="field"><label for="doc-title">标题</label><input id="doc-title" class="input" type="text" maxlength="40"></div>
+            <div class="field"><label for="doc-slug">攻略地址</label><input id="doc-slug" class="input" type="text" maxlength="64" placeholder="guide-slug" pattern="[a-z0-9][a-z0-9-]{1,62}[a-z0-9]"></div>
+            <div class="field"><label for="doc-description">简介</label><textarea id="doc-description" class="textarea" maxlength="200"></textarea></div>
+            <div class="field">
+              <span class="field-label">画布尺寸</span>
+              <select id="canvas-size" class="select"><option value="landscape">横版 2560 × 1440</option><option value="portrait">竖版 1440 × 2560</option><option value="custom">自定义</option></select>
+              <div class="field-row"><input id="canvas-width" class="input" type="number" min="640" max="4096" step="10" value="2560" aria-label="画布宽度"><input id="canvas-height" class="input" type="number" min="640" max="4096" step="10" value="1440" aria-label="画布高度"></div>
+              <button id="apply-canvas-size" class="btn btn-small" type="button">应用尺寸</button>
+            </div>
+            <div class="field"><span class="field-label">画布模板</span><button id="apply-template" class="btn btn-small" type="button">应用横版三段式模板</button><button id="apply-portrait-template" class="btn btn-small" type="button">应用竖版配装模板</button><button id="new-blank" class="btn btn-small btn-ghost" type="button">清空为空白画布</button></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="viewport">
+        <div class="editor-toolbar" role="toolbar" aria-label="画布工具">
+          <button class="tool-btn active" type="button" data-tool="select" title="选择 / 移动（V）" aria-label="选择" data-icon="cursor"></button>
+          <button class="tool-btn" type="button" data-tool="pan" title="平移画布（H，或空格/中键拖动）" aria-label="平移画布" data-icon="cursor"></button>
+          <button class="tool-btn" type="button" data-tool="text" title="添加文字（T）" aria-label="文字" data-icon="text"></button>
+          <button class="tool-btn" type="button" data-tool="rect" title="添加色块（R）" aria-label="色块" data-icon="rect"></button>
+          <button class="tool-btn" type="button" data-tool="container" title="添加格子容器（C）" aria-label="容器" data-icon="rect"></button>
+          <button class="tool-btn" type="button" data-tool="line" title="绘制线条 / 箭头（L）" aria-label="线条" data-icon="line"></button>
+          <button class="tool-btn" type="button" data-tool="image" title="上传图片（I）" aria-label="图片" data-icon="image"></button>
+          <span class="toolbar-divider"></span>
+          <button id="snap-btn" class="tool-btn active" type="button" title="吸附到 20px 小网格" aria-label="吸附" data-icon="grid"></button>
+          <button id="grid-btn" class="tool-btn" type="button" title="显示/隐藏 20px 虚线对齐网格" aria-label="网格" data-icon="grid"></button>
+          <span class="toolbar-divider"></span>
+          <button id="ref-btn" class="tool-btn" type="button" title="叠加参考样张（不导出）；再次点击隐藏，双击清除" aria-label="参考图" data-icon="image"></button>
+          <input id="ref-opacity" class="ref-opacity" type="range" min="0.1" max="0.9" step="0.05" value="0.45" aria-label="参考图透明度">
+          <span class="toolbar-divider"></span>
+          <button id="duplicate-btn" class="tool-btn" type="button" title="复制选中图层（⌘D）" aria-label="复制" data-icon="copy"></button>
+          <button id="delete-btn" class="tool-btn" type="button" title="删除选中图层（Delete）" aria-label="删除" data-icon="trash"></button>
+          <div class="zoom-controls">
+            <button id="zoom-out" class="tool-btn" type="button" aria-label="缩小">−</button>
+            <span id="zoom-label" class="zoom-label">100%</span>
+            <button id="zoom-in" class="tool-btn" type="button" aria-label="放大">+</button>
+            <button id="zoom-fit" class="tool-btn" type="button" title="适应窗口" aria-label="适应窗口">适应</button>
+          </div>
+        </div>
+        <div id="canvas-viewport" class="canvas-viewport">
+          <div id="canvas-mount" class="canvas-mount">
+            <div id="canvas-sizer" class="canvas-sizer">
+              <div id="canvas-wrap" class="canvas-wrap editable">
+                <div id="stage-mount"></div>
+                <div id="ref-overlay" class="ref-overlay" hidden><img id="ref-image" alt=""></div>
+                <div id="selection-overlay" class="selection-overlay" hidden>
+                  <div id="selection-box" class="selection-box">
+                    <span class="selection-handle" data-handle="nw"></span><span class="selection-handle" data-handle="ne"></span><span class="selection-handle" data-handle="sw"></span><span class="selection-handle" data-handle="se"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="drop-hint" class="drop-hint" hidden>松开即可放到画布上</div>
+        </div>
+      </main>
+
+      <aside class="properties-panel" aria-label="图层与属性">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" type="button" data-right-tab="layers">图层</button>
+          <button class="panel-tab" type="button" data-right-tab="properties">属性</button>
+        </div>
+        <div id="layers-pane" class="panel-pane"><div id="layers-list" class="layers-list"></div></div>
+        <div id="properties-pane" class="panel-pane" hidden><div id="properties-form" class="properties-form"><div class="no-selection">选择一个图层后编辑属性。</div></div></div>
+      </aside>
+    </div>
+    <footer class="statusbar"><span id="status-message">拖动图标到画布，或点击添加。</span><span id="status-size">2560 × 1440</span><span id="status-zoom">缩放 100%</span></footer>
+  </div>
+
+  <div id="conflict-banner" class="conflict-banner" hidden>
+    <p>最新草稿版本是 <strong id="conflict-version"></strong>。你的修改还保留在本地，读取最新版本前不会覆盖。</p>
+    <button id="conflict-reload" class="btn btn-small" type="button">读取最新</button>
+    <button id="conflict-copy" class="btn btn-small btn-ghost" type="button">下载草稿 JSON</button>
+  </div>
+  <section id="auth-panel" class="auth-panel auth-card" hidden>
+    <h2>登录 / 注册</h2>
+    <p>首个注册账号成为站长。</p>
+    <form id="auth-form" class="auth-form">
+      <div class="auth-field"><label for="auth-username">用户名</label><input id="auth-username" class="input" type="text" minlength="3" maxlength="32" autocomplete="username" required></div>
+      <div class="auth-field"><label for="auth-password">密码</label><div class="secret-field"><input id="auth-password" class="input" type="password" minlength="10" maxlength="200" autocomplete="current-password" required><button class="secret-toggle" type="button" data-toggle-secret="auth-password" aria-label="显示密码"><span data-icon="eye"></span><span class="secret-toggle-text">显示</span></button></div></div>
+      <div class="auth-field"><label for="auth-invite">邀请码</label><div class="secret-field"><input id="auth-invite" class="input" type="password" maxlength="256" autocomplete="off" required><button class="secret-toggle" type="button" data-toggle-secret="auth-invite" aria-label="显示邀请码"><span data-icon="eye"></span><span class="secret-toggle-text">显示</span></button></div></div>
+      <p id="auth-error" class="auth-error" role="alert"></p>
+      <div class="auth-actions"><button id="auth-register-btn" class="btn" type="button">注册</button><button id="auth-login-btn" class="btn btn-primary" type="submit">登录</button></div>
+    </form>
+  </section>
+  <section id="access-panel" class="auth-panel" hidden>
+    <h2 id="access-title">无法打开编辑台</h2>
+    <p id="access-message"></p>
+    <a id="access-home" class="btn" href="/">返回攻略库</a>
+  </section>
+  <div class="mobile-notice">
+    <h2>手机建议用查看模式</h2>
+    <p>画布拖拽编辑请用桌面浏览器。手机上可以看大图、实时预览 AI 改动、下载 PNG。</p>
+    <a id="mobile-view-link" class="btn btn-primary" href="/">查看这张攻略</a>
+    <a class="btn" href="/">返回攻略库</a>
+  </div>
+  <dialog id="template-dialog" class="template-dialog">
+    <h2>新建攻略</h2>
+    <div class="page-actions"><button id="template-blank" class="btn" type="button">空白画布</button><button id="template-starter" class="btn" type="button">横版三段式</button><button id="template-portrait" class="btn btn-primary" type="button">竖版配装模板</button></div>
+  </dialog>
+  <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <input id="ref-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <script src="/assets/vendor/html-to-image.js"></script>
+  <script type="module" src="/assets/editor.js?v=39"></script>
+</body>
+</html>

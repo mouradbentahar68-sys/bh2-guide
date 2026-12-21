@@ -1,0 +1,400 @@
+{
+  "schema": 1,
+  "id": "squad-landscape-v1",
+  "name": "社团攻略图 · 横版母版",
+  "status": "provisional",
+  "note": "分区与视觉语言按「空想星灵·水瓶 Ver 13.5」样张的描述搭建；拿到样张后按 1:1 校准坐标。横竖方向待确认。",
+  "canvas": {
+    "width": 2560,
+    "height": 1440
+  },
+  "dataFields": [
+    "title",
+    "subtitle",
+    "version",
+    "warning",
+    "combos[].title",
+    "combos[].icons[].name|key",
+    "combos[].icons[].priority(1/2/3)",
+    "combos[].icons[].source(A-G)",
+    "combos[].note",
+    "builds[].title",
+    "builds[].icons[]",
+    "builds[].note",
+    "details[]",
+    "aside[]",
+    "footer",
+    "pageNumber"
+  ],
+  "theme": {
+    "fontFamily": "\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",sans-serif",
+    "background": "paper",
+    "colors": {
+      "paper": "#f4f1ea",
+      "card": "#fffdf8",
+      "ink": "#1d2433",
+      "muted": "#6d7280",
+      "line": "#d9d5cc",
+      "accent": "#3157d5",
+      "warnBg": "#fff4e5",
+      "warnLine": "#f0b429",
+      "warnText": "#7a4a00"
+    },
+    "priority": {
+      "1": "#e5484d",
+      "2": "#f5a623",
+      "3": "#4a7dff"
+    },
+    "source": {
+      "A": "#c2410c",
+      "B": "#a16207",
+      "C": "#15803d",
+      "D": "#0e7490",
+      "E": "#1d4ed8",
+      "F": "#7e22ce",
+      "G": "#be123c"
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "kind": "header",
+      "label": "标题区",
+      "rect": [
+        0,
+        0,
+        2560,
+        240
+      ],
+      "accent": {
+        "x": 96,
+        "y": 74,
+        "w": 14,
+        "h": 160,
+        "color": "accent",
+        "radius": 7
+      },
+      "texts": {
+        "title": {
+          "x": 140,
+          "y": 52,
+          "w": 1900,
+          "h": 120,
+          "fontSize": 88,
+          "fontWeight": 900,
+          "color": "ink",
+          "name": "主标题"
+        },
+        "subtitle": {
+          "x": 142,
+          "y": 178,
+          "w": 1500,
+          "h": 46,
+          "fontSize": 28,
+          "fontWeight": 500,
+          "color": "muted",
+          "name": "副标题"
+        },
+        "version": {
+          "x": 2076,
+          "y": 78,
+          "w": 388,
+          "h": 52,
+          "fontSize": 24,
+          "fontWeight": 800,
+          "color": "accent",
+          "align": "right",
+          "name": "版本标签"
+        }
+      }
+    },
+    {
+      "id": "warning",
+      "kind": "warning",
+      "label": "警告框",
+      "rect": [
+        96,
+        262,
+        2368,
+        92
+      ],
+      "radius": 18,
+      "badge": {
+        "x": 120,
+        "y": 278,
+        "w": 104,
+        "h": 60,
+        "fontSize": 26,
+        "fontWeight": 800,
+        "align": "center",
+        "text": "注意"
+      },
+      "text": {
+        "x": 246,
+        "y": 276,
+        "w": 2190,
+        "h": 64,
+        "fontSize": 25,
+        "fontWeight": 600,
+        "color": "warnText",
+        "lineHeight": 1.35,
+        "name": "警告文字"
+      }
+    },
+    {
+      "id": "combos",
+      "kind": "grid",
+      "label": "常用组合",
+      "number": "01",
+      "rect": [
+        96,
+        386,
+        1560,
+        486
+      ],
+      "heading": {
+        "x": 96,
+        "y": 386,
+        "w": 1200,
+        "h": 64,
+        "fontSize": 46,
+        "fontWeight": 800,
+        "color": "ink"
+      },
+      "divider": {
+        "x": 96,
+        "y": 462,
+        "w": 1560,
+        "h": 0,
+        "color": "line",
+        "strokeWidth": 2
+      },
+      "items": {
+        "data": "combos",
+        "count": 3,
+        "columns": 3,
+        "gap": [
+          36,
+          0
+        ],
+        "card": {
+          "x": 96,
+          "y": 484,
+          "w": 496,
+          "h": 372
+        },
+        "title": {
+          "x": 24,
+          "y": 24,
+          "w": 448,
+          "h": 44,
+          "fontSize": 28,
+          "fontWeight": 800,
+          "color": "ink"
+        },
+        "icons": {
+          "x": 24,
+          "y": 84,
+          "size": 132,
+          "gap": 16,
+          "count": 3
+        },
+        "note": {
+          "x": 24,
+          "y": 236,
+          "w": 448,
+          "h": 116,
+          "fontSize": 21,
+          "fontWeight": 500,
+          "color": "muted",
+          "lineHeight": 1.45
+        }
+      }
+    },
+    {
+      "id": "builds",
+      "kind": "grid",
+      "label": "分场景配装",
+      "number": "02",
+      "rect": [
+        96,
+        890,
+        1560,
+        430
+      ],
+      "heading": {
+        "x": 96,
+        "y": 890,
+        "w": 1200,
+        "h": 60,
+        "fontSize": 46,
+        "fontWeight": 800,
+        "color": "ink"
+      },
+      "divider": {
+        "x": 96,
+        "y": 958,
+        "w": 1560,
+        "h": 0,
+        "color": "line",
+        "strokeWidth": 2
+      },
+      "items": {
+        "data": "builds",
+        "count": 4,
+        "columns": 2,
+        "gap": [
+          40,
+          20
+        ],
+        "card": {
+          "x": 96,
+          "y": 976,
+          "w": 760,
+          "h": 160
+        },
+        "index": {
+          "x": 20,
+          "y": 18,
+          "w": 46,
+          "h": 46,
+          "fontSize": 24,
+          "fontWeight": 800,
+          "align": "center",
+          "color": "#ffffff",
+          "size": 46
+        },
+        "title": {
+          "x": 88,
+          "y": 18,
+          "w": 420,
+          "h": 40,
+          "fontSize": 26,
+          "fontWeight": 800,
+          "color": "ink"
+        },
+        "icons": {
+          "x": 88,
+          "y": 70,
+          "size": 70,
+          "gap": 12,
+          "count": 4
+        },
+        "note": {
+          "x": 470,
+          "y": 24,
+          "w": 270,
+          "h": 112,
+          "fontSize": 19,
+          "fontWeight": 500,
+          "color": "muted",
+          "lineHeight": 1.45
+        }
+      }
+    },
+    {
+      "id": "details",
+      "kind": "list",
+      "label": "其他细节",
+      "rect": [
+        1692,
+        386,
+        772,
+        430
+      ],
+      "heading": {
+        "x": 1722,
+        "y": 410,
+        "w": 712,
+        "h": 48,
+        "fontSize": 32,
+        "fontWeight": 800,
+        "color": "ink",
+        "name": "其他细节标题"
+      },
+      "items": {
+        "data": "details",
+        "x": 1722,
+        "y": 480,
+        "w": 712,
+        "fontSize": 21,
+        "lineHeight": 36,
+        "gap": 6,
+        "max": 6,
+        "bullet": true
+      }
+    },
+    {
+      "id": "aside",
+      "kind": "note",
+      "label": "右侧备注",
+      "rect": [
+        1692,
+        840,
+        772,
+        460
+      ],
+      "heading": {
+        "x": 1722,
+        "y": 864,
+        "w": 712,
+        "h": 48,
+        "fontSize": 32,
+        "fontWeight": 800,
+        "color": "ink",
+        "name": "右侧备注标题"
+      },
+      "items": {
+        "data": "aside",
+        "x": 1722,
+        "y": 934,
+        "w": 712,
+        "fontSize": 21,
+        "lineHeight": 36,
+        "gap": 6,
+        "max": 7,
+        "bullet": true
+      }
+    },
+    {
+      "id": "footer",
+      "kind": "footer",
+      "label": "页脚",
+      "rect": [
+        96,
+        1330,
+        2368,
+        80
+      ],
+      "divider": {
+        "x": 96,
+        "y": 1330,
+        "w": 2368,
+        "h": 0,
+        "color": "line",
+        "strokeWidth": 2
+      },
+      "left": {
+        "x": 96,
+        "y": 1352,
+        "w": 1500,
+        "h": 44,
+        "fontSize": 22,
+        "fontWeight": 500,
+        "color": "muted",
+        "default": "内容由社团成员维护；以大活动实装为准。"
+      },
+      "right": {
+        "x": 2200,
+        "y": 1352,
+        "w": 264,
+        "h": 44,
+        "fontSize": 22,
+        "fontWeight": 700,
+        "color": "accent",
+        "align": "right",
+        "default": "01"
+      }
+    }
+  ]
+}

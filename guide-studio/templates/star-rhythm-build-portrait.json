@@ -1,0 +1,520 @@
+{
+  "schema": 2,
+  "id": "star-rhythm-build-portrait",
+  "name": "星灵配装表 · 竖版母版",
+  "status": "build-1",
+  "note": "1440×2560 配装表：核心 → 衣/主C/辅助三列 → 徽章 → 使魔 → 角色 → 备注 → 图例。",
+  "canvas": {
+    "width": 1440,
+    "height": 2560
+  },
+  "background": {
+    "image": "templates/assets/frost-bg-portrait.png",
+    "color": "sky",
+    "fit": "cover"
+  },
+  "dataFields": [
+    "title",
+    "subtitle",
+    "version.ver",
+    "core.items[].name/label/key/source/priority/stars/meta",
+    "core.note",
+    "columns[].title",
+    "columns[].items[]",
+    "badges[]",
+    "familiars[]",
+    "characters[]",
+    "notes[]",
+    "linkNote"
+  ],
+  "theme": {
+    "fontFamily": "\"PingFang SC\",\"Hiragino Sans GB\",\"Microsoft YaHei\",sans-serif",
+    "colors": {
+      "sky": "#eaf5fb",
+      "ink": "#1b1b1f",
+      "muted": "#3d4b5c",
+      "noteLine": "#6f8ba6",
+      "ribbon": "#5b9fe0",
+      "ribbonDeep": "#3f7fc4",
+      "badge": "#4a86c8",
+      "gold": "#c9a14a",
+      "red": "#e5484d",
+      "coreBanner": "#3b3b78",
+      "glass": "rgba(255,255,255,0.42)",
+      "glassLine": "rgba(255,255,255,0.92)",
+      "white": "#ffffff"
+    }
+  },
+  "elements": [
+    {
+      "kind": "rect",
+      "name": "标题色条",
+      "x": 48,
+      "y": 64,
+      "w": 10,
+      "h": 120,
+      "fill": "ribbon",
+      "stroke": "ribbon",
+      "strokeWidth": 0,
+      "radius": 5
+    },
+    {
+      "kind": "text",
+      "name": "标题",
+      "x": 76,
+      "y": 54,
+      "w": 560,
+      "h": 140,
+      "fontSize": 100,
+      "fontWeight": 900,
+      "color": "ink",
+      "data": "title"
+    },
+    {
+      "kind": "text",
+      "name": "副标题",
+      "x": 78,
+      "y": 190,
+      "w": 820,
+      "h": 42,
+      "fontSize": 26,
+      "fontWeight": 600,
+      "color": "muted",
+      "data": "subtitle"
+    },
+    {
+      "kind": "text",
+      "name": "版本",
+      "x": 1040,
+      "y": 76,
+      "w": 340,
+      "h": 34,
+      "fontSize": 22,
+      "fontWeight": 800,
+      "color": "ink",
+      "align": "right",
+      "data": "version.ver"
+    },
+    {
+      "kind": "rect",
+      "name": "核心框",
+      "x": 48,
+      "y": 250,
+      "w": 1344,
+      "h": 170,
+      "fill": "glass",
+      "stroke": "glassLine",
+      "strokeWidth": 2,
+      "radius": 20
+    },
+    {
+      "kind": "ribbon",
+      "name": "核心标签",
+      "x": 72,
+      "y": 268,
+      "w": 120,
+      "h": 44,
+      "fill": "coreBanner",
+      "fontSize": 26,
+      "fontWeight": 900,
+      "color": "#ffffff",
+      "text": "核心"
+    },
+    {
+      "kind": "iconSlot",
+      "name": "核心 1",
+      "slotId": "core.1",
+      "x": 220,
+      "y": 280,
+      "size": 110,
+      "data": "core.items.0"
+    },
+    {
+      "kind": "text",
+      "name": "核心 1 名称",
+      "x": 350,
+      "y": 286,
+      "w": 390,
+      "h": 32,
+      "fontSize": 26,
+      "fontWeight": 800,
+      "color": "ink",
+      "data": "core.items.0",
+      "field": "label"
+    },
+    {
+      "kind": "text",
+      "name": "核心 1 标记",
+      "x": 350,
+      "y": 324,
+      "w": 390,
+      "h": 24,
+      "fontSize": 15,
+      "fontWeight": 600,
+      "color": "muted",
+      "data": "core.items.0",
+      "field": "meta"
+    },
+    {
+      "kind": "iconSlot",
+      "name": "核心 2",
+      "slotId": "core.2",
+      "x": 760,
+      "y": 280,
+      "size": 110,
+      "data": "core.items.1"
+    },
+    {
+      "kind": "text",
+      "name": "核心 2 名称",
+      "x": 890,
+      "y": 286,
+      "w": 300,
+      "h": 32,
+      "fontSize": 26,
+      "fontWeight": 800,
+      "color": "ink",
+      "data": "core.items.1",
+      "field": "label"
+    },
+    {
+      "kind": "text",
+      "name": "核心 2 标记",
+      "x": 890,
+      "y": 324,
+      "w": 300,
+      "h": 24,
+      "fontSize": 15,
+      "fontWeight": 600,
+      "color": "muted",
+      "data": "core.items.1",
+      "field": "meta"
+    },
+    {
+      "kind": "text",
+      "name": "核心说明",
+      "x": 1060,
+      "y": 280,
+      "w": 300,
+      "h": 120,
+      "fontSize": 17,
+      "fontWeight": 500,
+      "color": "ink",
+      "lineHeight": 1.5,
+      "autoHeight": true,
+      "data": "core.note"
+    },
+    {
+      "kind": "ribbon",
+      "name": "衣标题",
+      "x": 48,
+      "y": 450,
+      "w": 160,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "data": "columns.0.title"
+    },
+    {
+      "kind": "equipList",
+      "name": "衣列表",
+      "slotId": "clothes",
+      "x": 48,
+      "y": 515,
+      "w": 420,
+      "rowH": 120,
+      "iconSize": 100,
+      "data": "columns.0.items"
+    },
+    {
+      "kind": "ribbon",
+      "name": "主C标题",
+      "x": 500,
+      "y": 450,
+      "w": 160,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "data": "columns.1.title"
+    },
+    {
+      "kind": "equipList",
+      "name": "主C列表",
+      "slotId": "mainc",
+      "x": 500,
+      "y": 515,
+      "w": 420,
+      "rowH": 120,
+      "iconSize": 100,
+      "data": "columns.1.items"
+    },
+    {
+      "kind": "ribbon",
+      "name": "辅助标题",
+      "x": 952,
+      "y": 450,
+      "w": 160,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "data": "columns.2.title"
+    },
+    {
+      "kind": "equipList",
+      "name": "辅助列表",
+      "slotId": "support",
+      "x": 952,
+      "y": 515,
+      "w": 420,
+      "rowH": 120,
+      "iconSize": 100,
+      "data": "columns.2.items"
+    },
+    {
+      "kind": "legend",
+      "name": "图例",
+      "slotId": "legend",
+      "x": 500,
+      "y": 910,
+      "w": 420,
+      "h": 200,
+      "title": "图例",
+      "rowH": 21,
+      "sourceRowH": 17,
+      "columnSplit": 205,
+      "priority": [
+        {
+          "text": "核",
+          "label": "绝对核心",
+          "color": "#c9a14a"
+        },
+        {
+          "text": "①",
+          "label": "最高优先",
+          "color": "#e5484d"
+        },
+        {
+          "text": "②",
+          "label": "次优先",
+          "color": "#f5a623"
+        },
+        {
+          "text": "③",
+          "label": "过渡",
+          "color": "#4a7dff"
+        }
+      ],
+      "sources": [
+        {
+          "text": "A",
+          "label": "公主·全神",
+          "color": "#c2410c"
+        },
+        {
+          "text": "B",
+          "label": "魔女限定",
+          "color": "#a16207"
+        },
+        {
+          "text": "C",
+          "label": "绝版联动",
+          "color": "#15803d"
+        },
+        {
+          "text": "D",
+          "label": "垃圾屋",
+          "color": "#0e7490"
+        },
+        {
+          "text": "E",
+          "label": "琳琅屋",
+          "color": "#1d4ed8"
+        },
+        {
+          "text": "F",
+          "label": "空想·任务",
+          "color": "#7e22ce"
+        },
+        {
+          "text": "G",
+          "label": "魔法少女",
+          "color": "#be123c"
+        }
+      ]
+    },
+    {
+      "kind": "ribbon",
+      "name": "徽章标题",
+      "x": 48,
+      "y": 1268,
+      "w": 200,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "text": "徽章"
+    },
+    {
+      "kind": "equipGrid",
+      "name": "徽章列表",
+      "slotId": "badges",
+      "x": 48,
+      "y": 1330,
+      "columns": 4,
+      "cellW": 318,
+      "cellH": 190,
+      "iconSize": 108,
+      "gapX": 12,
+      "gapY": 8,
+      "data": "badges"
+    },
+    {
+      "kind": "ribbon",
+      "name": "使魔标题",
+      "x": 48,
+      "y": 1755,
+      "w": 200,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "text": "使魔"
+    },
+    {
+      "kind": "equipGrid",
+      "name": "使魔列表",
+      "slotId": "familiars",
+      "x": 48,
+      "y": 1817,
+      "columns": 3,
+      "cellW": 200,
+      "cellH": 190,
+      "iconSize": 108,
+      "gapX": 12,
+      "gapY": 8,
+      "data": "familiars"
+    },
+    {
+      "kind": "text",
+      "name": "使魔说明",
+      "x": 700,
+      "y": 1817,
+      "w": 660,
+      "h": 120,
+      "fontSize": 18,
+      "fontWeight": 500,
+      "color": "ink",
+      "lineHeight": 1.5,
+      "autoHeight": true,
+      "text": "缇&露 绑定 开关（C：内心的开关）。开关只在缇&露体系里带。"
+    },
+    {
+      "kind": "ribbon",
+      "name": "角色标题",
+      "x": 48,
+      "y": 2038,
+      "w": 200,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "text": "角色"
+    },
+    {
+      "kind": "chipList",
+      "name": "角色列表",
+      "x": 48,
+      "y": 2100,
+      "chipW": 220,
+      "chipH": 56,
+      "gap": 14,
+      "fontSize": 22,
+      "data": "characters"
+    },
+    {
+      "kind": "text",
+      "name": "角色说明",
+      "x": 1040,
+      "y": 2045,
+      "w": 350,
+      "h": 110,
+      "fontSize": 17,
+      "fontWeight": 500,
+      "color": "ink",
+      "lineHeight": 1.5,
+      "autoHeight": true,
+      "text": "不优先用阿库：初始大招 CD 时间长，且载弹基本溢出。"
+    },
+    {
+      "kind": "ribbon",
+      "name": "备注标题",
+      "x": 48,
+      "y": 2185,
+      "w": 200,
+      "h": 50,
+      "fill": "ribbon",
+      "skewX": -10,
+      "fontSize": 30,
+      "fontWeight": 900,
+      "text": "备注"
+    },
+    {
+      "kind": "textList",
+      "name": "备注列表",
+      "x": 48,
+      "y": 2245,
+      "w": 1344,
+      "lineHeight": 34,
+      "gap": 6,
+      "fontSize": 21,
+      "bullet": true,
+      "data": "notes"
+    },
+    {
+      "kind": "text",
+      "name": "Link 说明",
+      "x": 48,
+      "y": 2430,
+      "w": 1100,
+      "h": 36,
+      "fontSize": 20,
+      "fontWeight": 600,
+      "color": "muted",
+      "data": "linkNote"
+    },
+    {
+      "kind": "text",
+      "name": "版式来源",
+      "x": 48,
+      "y": 2500,
+      "w": 900,
+      "h": 24,
+      "fontSize": 14,
+      "fontWeight": 500,
+      "color": "muted",
+      "text": "版式参考：攻略组崩崩泥头车 · 星灵配装表 Ver 13.5"
+    },
+    {
+      "kind": "text",
+      "name": "页码",
+      "x": 1150,
+      "y": 2500,
+      "w": 242,
+      "h": 24,
+      "fontSize": 14,
+      "fontWeight": 700,
+      "color": "muted",
+      "align": "right",
+      "data": "version.ver"
+    }
+  ]
+}
