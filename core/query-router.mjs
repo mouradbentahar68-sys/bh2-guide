@@ -2,6 +2,7 @@ import { getConfig } from '../config/env.mjs';
 import { createKnowledgeStore } from './loader.mjs';
 import { createEquipService } from './equip-service.mjs';
 import { createGuideService } from './guide-service.mjs';
+import { createCustomRuleStore, parseRuleCommand } from './custom-rules.mjs';
 import { createMiyousheService, normalizeConstellation } from './miyoushe-service.mjs';
 
 const SELECTION_TTL_MS = 60 * 1000; // 装备编号选择 1 分钟内有效
@@ -22,9 +23,15 @@ export function normalizeReply(reply) {
 
 export function createAssistant(options = {}) {
   const cfg = getConfig();
+  const guildDataDir = options.guildDataDir || cfg.guildDataDir;
   const store = options.store || createKnowledgeStore({
     root: options.root || cfg.root,
-    guildDataDir: options.guildDataDir || cfg.guildDataDir,
+    guildDataDir,
+  });
+  const customRules = options.customRules || createCustomRuleStore({
+    guildDataDir: store.guildDataDir,
+    onebotWsUrl: options.onebotWsUrl ?? cfg.onebotWsUrl,
+    imageFetcher: options.imageFetcher,
   });
   const miyousheService = options.miyousheService ?? createMiyousheService({
     root: options.root || cfg.root,
@@ -49,13 +56,17 @@ export function createAssistant(options = {}) {
     }
   }
 
-  function checkAdmin(context) {
+  function checkAdmin(context = {}) {
     if (context.adapter === 'cli') return true;
-    if (adminSet.size === 0) return true;
-    return adminSet.has(String(context.userId || ''));
+    const uid = String(context.userId || '');
+    if (uid && adminSet.has(uid)) return true;
+    const role = String(context.senderRole || '').toLowerCase();
+    if (role === 'owner' || role === 'admin') return true;
+    if (context.adapter !== 'onebot' && adminSet.size === 0 && !role) return true;
+    return false;
   }
 
-  function buildGroupHelpText() {
+  function buildGroupHelpText(groupId = '') {
     const lines = [
       '【群指令一览】',
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
@@ -64,11 +75,42 @@ export function createAssistant(options = {}) {
       '· 垃圾屋                —— 最新垃圾屋推荐兑换表',
       '· 查询装备<装备名>      —— 查装备图鉴卡（多结果可按编号选择）',
     ];
-    const customVisible = store.get().guild.commands
+    const chatTriggers = customRules.listRules(groupId).map(r => r.trigger);
+    const fileTriggers = store.get().guild.commands
       .filter(c => !c.hidden && c.triggers?.length)
       .map(c => c.triggers[0]);
-    if (customVisible.length > 0) {
-      lines.push(`· 社团自定义：${[...new Set(customVisible)].join('、')}`);
+    const mergedCustom = [...new Set([...chatTriggers, ...fileTriggers])];
+    if (mergedCustom.length > 0) {
+      lines.push(`· 本群自定义：${mergedCustom.join('、')}（发「自定义列表」看详情）`);
+    }
+    return lines.join('\n');
+  }
+
+  function buildCustomRuleListText(groupId = '') {
+    const chatRules = customRules.listRules(groupId);
+    const fileCmds = store.get().guild.commands.filter(c => !c.hidden && c.triggers?.length);
+    if (chatRules.length === 0 && fileCmds.length === 0) {
+      return '当前暂无自定义回复规则。\n管理员可发「有人发关键词xxx你回xxx」（可附图）或「有人发xxx你回xxx」添加。';
+    }
+
+    const lines = ['【当前自定义回复】'];
+    const exactList = chatRules.filter(r => r.matchType === 'exact');
+    const kwList = chatRules.filter(r => r.matchType === 'keyword');
+
+    if (exactList.length > 0) {
+      lines.push(
+        `· 精确匹配：${exactList.map(r => `${r.trigger}${r.images?.length ? '[图]' : ''}`).join('、')}`,
+      );
+    }
+    if (kwList.length > 0) {
+      lines.push(
+        `· 关键词匹配：${kwList.map(r => `${r.trigger}${r.images?.length ? '[图]' : ''}`).join('、')}`,
+      );
+    }
+    if (fileCmds.length > 0) {
+      lines.push(
+        `· 本地配置：${fileCmds.map(c => `${c.triggers[0]}${c.imageFile ? '[图]' : ''}`).join('、')}`,
+      );
     }
     return lines.join('\n');
   }
@@ -118,7 +160,50 @@ export function createAssistant(options = {}) {
     const t = body.trim();
     if (!t) return null;
 
-    // 0. 装备查询 1 分钟内的编号选择（如直接发 "2"）
+    // 0. 群聊自定义规则管理（有人发[关键词]A你回B / 不再回复[关键词]A / 自定义列表）
+    // 必须最先判断，否则修改或删除已存在的关键词规则时会被旧规则自身拦截
+    const ruleCmd = parseRuleCommand(t);
+    if (ruleCmd) {
+      if (ruleCmd.action === 'list') {
+        return normalizeReply(buildCustomRuleListText(context.groupId));
+      }
+      if (ruleCmd.action === 'upsert') {
+        if (!checkAdmin(context)) {
+          return normalizeReply('仅群主或管理员可设置自定义回复。');
+        }
+        const res = await customRules.upsertRule({
+          groupId: context.groupId,
+          matchType: ruleCmd.matchType,
+          trigger: ruleCmd.trigger,
+          replyText: ruleCmd.replyText,
+          incomingImages: context.images || [],
+          userId: context.userId,
+        });
+        return normalizeReply(res.message);
+      }
+      if (ruleCmd.action === 'delete') {
+        if (!checkAdmin(context)) {
+          if (customRules.hasMatchingRule({
+            groupId: context.groupId,
+            matchType: ruleCmd.matchType,
+            trigger: ruleCmd.trigger,
+            fallbackKeyword: ruleCmd.fallbackKeyword,
+          })) {
+            return normalizeReply('仅群主或管理员可删除自定义回复。');
+          }
+          return null;
+        }
+        const res = customRules.deleteRule({
+          groupId: context.groupId,
+          matchType: ruleCmd.matchType,
+          trigger: ruleCmd.trigger,
+          fallbackKeyword: ruleCmd.fallbackKeyword,
+        });
+        return normalizeReply(res.message);
+      }
+    }
+
+    // 1. 装备查询 1 分钟内的编号选择（如直接发 "2"）
     if (!hasPrefix && /^\d{1,2}$/.test(t)) {
       const now = nowFn();
       const sKey = sessionKeyOf(context);
@@ -138,23 +223,17 @@ export function createAssistant(options = {}) {
       return null;
     }
 
-    // 1. 社团自定义指令最高优先级（支持自定义团规/团战作业，也支持覆盖「垃圾屋」「水瓶配装」等公共指令）
-    const customHit = guideService.matchCustomCommand(t);
-    if (customHit) {
-      return normalizeReply(customHit);
-    }
-
-    // 2. 公开菜单「群指令」（不展示管理员专用的刷新攻略）
+    // 2. 公开菜单「群指令」与隐藏管理员指令「刷新攻略」（受保护，不被自定义关键词劫持）
     if (/^群指令$/i.test(t) || ((hasPrefix || context.mentioned) && /^(?:群指令|help|帮助|指令)$/i.test(t))) {
-      return normalizeReply(buildGroupHelpText());
+      return normalizeReply(buildGroupHelpText(context.groupId));
     }
 
-    // 3. 隐藏的管理员专用指令「刷新攻略」
     if (/^(?:刷新攻略|重载攻略)$/i.test(t)) {
       if (!checkAdmin(context)) {
         return null;
       }
       const snap = store.reload();
+      const chatList = customRules.reload();
       let remoteNote = '';
       if (miyousheService) {
         try {
@@ -164,16 +243,34 @@ export function createAssistant(options = {}) {
           remoteNote = '（米游社远端刷新失败，保留本地缓存）';
         }
       }
-      return normalizeReply(`已刷新配置（社团自定义指令 ${snap.guild.commands.length} 条）${remoteNote}。`);
+      return normalizeReply(
+        `已刷新配置（群聊规则 ${chatList.length} 条，本地配置 ${snap.guild.commands.length} 条）${remoteNote}。`,
+      );
     }
 
-    // 4. 查询装备<装备名>（如「查询装备莱茵」「查询装备 水瓶β」）
+    // 3. 精确自定义指令（群内「有人发A你回B」优先，其次本地 guild-data/ 同名图与 commands.json）
+    const exactChatHit = customRules.matchExact(context.groupId, t);
+    if (exactChatHit) {
+      return normalizeReply(exactChatHit);
+    }
+    const customFileHit = guideService.matchCustomCommand(t);
+    if (customFileHit) {
+      return normalizeReply(customFileHit);
+    }
+
+    // 4. 查询装备<装备名>（放在包含匹配前，避免设了装备名关键词后无法查该装备图鉴卡）
     const equipMatch = t.match(/^查询装备\s*(.+)$/);
     if (equipMatch) {
       return handleEquipQuery(equipMatch[1], context);
     }
 
-    // 5. 社区公开攻略：垃圾屋推荐表、节奏榜、使魔link、割草搭配、祈愿解析、装备测评
+    // 5. 关键词包含匹配规则（群内「有人发关键词A你回B」，可覆盖垃圾屋、星灵配装等公共攻略）
+    const keywordChatHit = customRules.matchKeyword(context.groupId, t);
+    if (keywordChatHit) {
+      return normalizeReply(keywordChatHit);
+    }
+
+    // 6. 社区公开攻略：垃圾屋推荐表、节奏榜、使魔link、割草搭配、祈愿解析、装备测评
     if (/^(?:垃圾屋|共鸣屋)(?:推荐|推荐表|兑换表)?$/.test(t)) {
       return normalizeReply(await guideService.formatMiyousheTopicReply('trash'));
     }
@@ -194,7 +291,7 @@ export function createAssistant(options = {}) {
       return normalizeReply(await guideService.formatReviewReply((reviewMatch[1] || '').trim()));
     }
 
-    // 6. 12 星灵配装图
+    // 7. 12 星灵配装图
     if (/^(?:配装|配装表|星灵配装|星灵配装表|配装列表)$/.test(t)) {
       return normalizeReply(await guideService.formatBuildReply(''));
     }
@@ -212,6 +309,7 @@ export function createAssistant(options = {}) {
 
   return {
     store,
+    customRules,
     miyousheService,
     equipService,
     guideService,

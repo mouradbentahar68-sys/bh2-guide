@@ -1,8 +1,9 @@
 /**
  * OneBot v11 正向 WebSocket 适配器（零第三方依赖，使用 Node 内置 WebSocket）。
- * 兼容 NapCat / LLOneBot / Lagrange.OneBot 等主流 QQ 机器人客户端。
- * 支持文本 + 本地缓存图片（base64://）混排发送，可直接把米游社防盗链图片发进群聊。
+ * 兼容 NapCat / LLOneBot / Lagrange.OneBot / Waylay 等主流 QQ 机器人协议端。
+ * 支持收发图片、引用消息取图及群主/管理员角色鉴权。
  */
+import { isAdminCandidateText, parseRuleCommand } from '../../core/custom-rules.mjs';
 
 function unescapeCq(str) {
   return String(str || '')
@@ -12,25 +13,74 @@ function unescapeCq(str) {
     .replace(/&amp;/g, '&');
 }
 
+function parseCqParams(paramStr) {
+  const out = {};
+  for (const part of String(paramStr || '').split(',')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const k = part.slice(0, eq).trim();
+    const v = unescapeCq(part.slice(eq + 1).trim());
+    out[k] = v;
+  }
+  return out;
+}
+
 export function extractOneBotMessage(event) {
-  const selfId = String(event.self_id ?? '');
-  if (Array.isArray(event.message)) {
+  const selfId = String(event?.self_id ?? '');
+  const senderRole = String(event?.sender?.role || '').toLowerCase();
+
+  if (Array.isArray(event?.message)) {
     let mentioned = false;
+    let replyMessageId = '';
     const parts = [];
+    const images = [];
+
     for (const seg of event.message) {
-      if (seg?.type === 'at' && selfId && String(seg.data?.qq) === selfId) {
+      if (!seg) continue;
+      if (seg.type === 'at' && selfId && String(seg.data?.qq) === selfId) {
         mentioned = true;
-      } else if (seg?.type === 'text') {
+      } else if (seg.type === 'text') {
         parts.push(seg.data?.text || '');
+      } else if (seg.type === 'image') {
+        const url = String(seg.data?.url || '');
+        const file = String(seg.data?.file || '');
+        if (url || file) images.push({ url, file });
+      } else if (seg.type === 'reply' && seg.data?.id !== undefined) {
+        replyMessageId = String(seg.data.id);
       }
     }
-    return { text: parts.join('').trim(), mentioned };
+    return {
+      text: parts.join('').trim(),
+      mentioned,
+      images,
+      replyMessageId,
+      senderRole,
+    };
   }
 
-  const raw = String(event.raw_message ?? event.message ?? '');
+  const raw = String(event?.raw_message ?? event?.message ?? '');
   const mentioned = Boolean(selfId && raw.includes(`[CQ:at,qq=${selfId}`));
+  const images = [];
+  let replyMessageId = '';
+
+  for (const m of raw.matchAll(/\[CQ:([a-zA-Z0-9_]+),([^\]]*)\]/g)) {
+    const type = m[1];
+    const params = parseCqParams(m[2]);
+    if (type === 'image' && (params.url || params.file)) {
+      images.push({ url: params.url || '', file: params.file || '' });
+    } else if (type === 'reply' && params.id) {
+      replyMessageId = String(params.id);
+    }
+  }
+
   const text = unescapeCq(raw.replace(/\[CQ:[^\]]+\]/g, '')).trim();
-  return { text, mentioned };
+  return {
+    text,
+    mentioned,
+    images,
+    replyMessageId,
+    senderRole,
+  };
 }
 
 export function buildOneBotReplySegments(reply) {
@@ -62,6 +112,8 @@ export function startOneBotAdapter({ assistant, config }) {
   let reconnectDelay = 2000;
   let closedByUser = false;
   let ws = null;
+  let echoSeq = 0;
+  const pendingRpc = new Map();
 
   function buildWsUrl() {
     const url = new URL(config.onebotWsUrl);
@@ -69,6 +121,32 @@ export function startOneBotAdapter({ assistant, config }) {
       url.searchParams.set('access_token', config.onebotAccessToken);
     }
     return url.toString();
+  }
+
+  function callApi(action, params, timeoutMs = 4000) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      return Promise.resolve(null);
+    }
+    const echo = `bh2-rpc-${Date.now()}-${++echoSeq}`;
+    return new Promise(resolve => {
+      const timer = setTimeout(() => {
+        pendingRpc.delete(echo);
+        resolve(null);
+      }, timeoutMs);
+
+      pendingRpc.set(echo, data => {
+        clearTimeout(timer);
+        resolve(data);
+      });
+
+      try {
+        ws.send(JSON.stringify({ action, params, echo }));
+      } catch {
+        clearTimeout(timer);
+        pendingRpc.delete(echo);
+        resolve(null);
+      }
+    });
   }
 
   function connect() {
@@ -92,6 +170,13 @@ export function startOneBotAdapter({ assistant, config }) {
         return;
       }
 
+      if (payload?.echo && pendingRpc.has(payload.echo)) {
+        const handler = pendingRpc.get(payload.echo);
+        pendingRpc.delete(payload.echo);
+        handler(payload?.status === 'ok' || payload?.retcode === 0 ? payload.data : null);
+        return;
+      }
+
       if (payload?.post_type !== 'message') return;
       const isGroup = payload.message_type === 'group';
       const isPrivate = payload.message_type === 'private';
@@ -99,13 +184,40 @@ export function startOneBotAdapter({ assistant, config }) {
 
       const groupId = isGroup ? String(payload.group_id ?? '') : '';
       const userId = String(payload.user_id ?? '');
+      if (payload.self_id && userId === String(payload.self_id)) return;
 
       if (isGroup && allowedGroups.size > 0 && !allowedGroups.has(groupId)) {
         return;
       }
 
-      const { text, mentioned } = extractOneBotMessage(payload);
+      const extracted = extractOneBotMessage(payload);
+      const { text, mentioned, replyMessageId } = extracted;
+      let { images, senderRole } = extracted;
       if (!text && !mentioned) return;
+
+      // 若是训练/管理相关指令，自动向协议端确认群成员真实权限（群主/管理员）及引用回复中的图片
+      if (isGroup && isAdminCandidateText(text) && senderRole !== 'owner' && senderRole !== 'admin') {
+        const memberInfo = await callApi('get_group_member_info', {
+          group_id: payload.group_id,
+          user_id: payload.user_id,
+        });
+        if (memberInfo?.role) {
+          senderRole = String(memberInfo.role).toLowerCase();
+        }
+      }
+
+      if (images.length === 0 && replyMessageId) {
+        const parsedCmd = parseRuleCommand(text.replace(/^[/#]/, '').trim());
+        if (parsedCmd?.action === 'upsert') {
+          const quotedMsg = await callApi('get_msg', { message_id: replyMessageId });
+          if (quotedMsg) {
+            const quotedExtracted = extractOneBotMessage(quotedMsg);
+            if (quotedExtracted.images.length > 0) {
+              images = quotedExtracted.images;
+            }
+          }
+        }
+      }
 
       let reply;
       try {
@@ -113,6 +225,8 @@ export function startOneBotAdapter({ assistant, config }) {
           mentioned: isPrivate ? true : mentioned,
           userId,
           groupId,
+          senderRole,
+          images,
           adapter: 'onebot',
         });
       } catch (err) {
@@ -140,6 +254,8 @@ export function startOneBotAdapter({ assistant, config }) {
     });
 
     ws.addEventListener('close', () => {
+      for (const [, resolveFn] of pendingRpc) resolveFn(null);
+      pendingRpc.clear();
       if (closedByUser) return;
       console.warn(`[OneBot] 连接断开，${reconnectDelay / 1000}s 后重连...`);
       setTimeout(connect, reconnectDelay);

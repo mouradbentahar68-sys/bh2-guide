@@ -214,10 +214,110 @@ test('社团自定义指令（guild-data）：支持自定义团规/作业，并
   }
 });
 
+test('群内对话式自定义规则：有人发[关键词]A你回B（支持附图）、不再回复、按群隔离与权限校验', async () => {
+  const tempGuildDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh2-chat-rules-'));
+  const ALT_PNG = Buffer.concat([FAKE_PNG, Buffer.from('extra')]);
+  try {
+    const assistant = createAssistant({
+      root: PROJECT_ROOT,
+      guildDataDir: tempGuildDir,
+      miyousheService: createMockMiyoushe(),
+      imageFetcher: async url => (url.includes('alt') ? ALT_PNG : FAKE_PNG),
+    });
+
+    const ownerG1 = { adapter: 'onebot', groupId: '9001', userId: '3001', senderRole: 'owner' };
+    const memberG1 = { adapter: 'onebot', groupId: '9001', userId: '3002', senderRole: 'member' };
+    const memberG2 = { adapter: 'onebot', groupId: '9002', userId: '4001', senderRole: 'member' };
+
+    // 1. 普通群员日常包含「有人发」「不再回复」的闲聊不误触；无权限设置时明确拦截
+    assert.equal(await assistant.handleMessage('刚才有人发红包啦', memberG1), null);
+    assert.equal(await assistant.handleMessage('不再回复无关话题', memberG1), null);
+    const denied = await assistant.handleMessage('有人发关键词团战你回今晚出刀', memberG1);
+    assert.match(denied.text, /仅群主或管理员/);
+
+    // 2. 群主/管理员通过「有人发关键词xxx你回[附图]」添加包含匹配图片规则
+    const addKw = await assistant.handleMessage('有人发关键词团战作业你回', {
+      ...ownerG1,
+      images: [{ url: 'http://127.0.0.1:3001/file/war1.png' }],
+    });
+    assert.match(addKw.text, /已添加关键词回复.*团战作业/);
+
+    // 群员句子中包含「团战作业」即可触发并返回图片；另一群不受影响
+    const hitKw = await assistant.handleMessage('大佬今天团战作业发一下', memberG1);
+    assert.ok(hitKw);
+    assert.equal(hitKw.text, '');
+    assert.equal(hitKw.images.length, 1);
+    assert.ok(hitKw.images[0].base64);
+    assert.equal(await assistant.handleMessage('大佬今天团战作业发一下', memberG2), null);
+
+    // 3. 最长关键词优先：再加一条短词「作业」，发「团战作业」仍优先命中更具体的「团战作业」
+    await assistant.handleMessage('有人发关键词作业你回记得交作业', ownerG1);
+    const hitSpecific = await assistant.handleMessage('本期团战作业在哪', memberG1);
+    assert.equal(hitSpecific.images.length, 1);
+    const hitShort = await assistant.handleMessage('今天作业写完了', memberG1);
+    assert.equal(hitShort.text, '记得交作业');
+
+    // 4. 精确匹配覆盖内置「垃圾屋」，删除后自动恢复默认社区垃圾屋图
+    const addTrash = await assistant.handleMessage('有人发垃圾屋你回', {
+      ...ownerG1,
+      images: [{ url: 'http://127.0.0.1:3001/file/alt-trash.png' }],
+    });
+    assert.match(addTrash.text, /已添加精确回复.*垃圾屋/);
+
+    const customTrash = await assistant.handleMessage('垃圾屋', memberG1);
+    assert.equal(customTrash.images.length, 1);
+    assert.ok(customTrash.images[0].localPath.includes('rules-images'));
+
+    // 查看自定义列表与群指令汇总
+    const listReply = await assistant.handleMessage('自定义列表', memberG1);
+    assert.match(listReply.text, /精确匹配：垃圾屋\[图\]/);
+    assert.match(listReply.text, /关键词匹配：团战作业\[图\]、作业/);
+
+    // 普通群员不可删除已存在的规则
+    const delDenied = await assistant.handleMessage('不再回复垃圾屋', memberG1);
+    assert.match(delDenied.text, /仅群主或管理员/);
+
+    // 管理员更新与删除关键词规则（不会被旧关键词自身拦截）
+    const updKw = await assistant.handleMessage('有人发关键词团战作业你回改到明晚八点', ownerG1);
+    assert.match(updKw.text, /已更新关键词回复/);
+    const afterUpd = await assistant.handleMessage('团战作业呢', memberG1);
+    assert.equal(afterUpd.text, '改到明晚八点');
+    assert.equal(afterUpd.images.length, 0);
+
+    const delTrash = await assistant.handleMessage('不再回复垃圾屋', ownerG1);
+    assert.match(delTrash.text, /已删除精确回复.*垃圾屋/);
+
+    // 删除后发「垃圾屋」回退到默认社区推荐表
+    const fallbackTrash = await assistant.handleMessage('垃圾屋', memberG1);
+    assert.equal(fallbackTrash.images.length, 1);
+    assert.ok(fallbackTrash.images[0].localPath.includes('mock-106.jpg'));
+
+    // 用「不再回复团战作业」（省略“关键词”三字）也可顺畅删除对应关键词规则；删除后退回命中更宽泛的「作业」，再删「作业」后彻底静默
+    const delKwFallback = await assistant.handleMessage('不再回复团战作业', ownerG1);
+    assert.match(delKwFallback.text, /已删除关键词回复.*团战作业/);
+    assert.equal((await assistant.handleMessage('团战作业呢', memberG1)).text, '记得交作业');
+
+    await assistant.handleMessage('不再回复关键词作业', ownerG1);
+    assert.equal(await assistant.handleMessage('团战作业呢', memberG1), null);
+  } finally {
+    fs.rmSync(tempGuildDir, { recursive: true, force: true });
+  }
+});
+
 test('OneBot v11 消息解析与 Webhook 适配器验证', async () => {
   assert.deepEqual(
-    extractOneBotMessage({ self_id: 123, raw_message: '[CQ:at,qq=123] 查询装备莱茵' }),
-    { text: '查询装备莱茵', mentioned: true },
+    extractOneBotMessage({
+      self_id: 123,
+      sender: { role: 'admin' },
+      raw_message: '[CQ:reply,id=99][CQ:at,qq=123] 有人发关键词测试你回[CQ:image,file=a.png,url=http://127.0.0.1:3001/file/a.png]',
+    }),
+    {
+      text: '有人发关键词测试你回',
+      mentioned: true,
+      images: [{ url: 'http://127.0.0.1:3001/file/a.png', file: 'a.png' }],
+      replyMessageId: '99',
+      senderRole: 'admin',
+    },
   );
   const built = buildOneBotReplySegments({ text: '', images: [{ mime: 'image/png', base64: 'AAAA' }] });
   assert.deepEqual(built, [{ type: 'image', data: { file: 'base64://AAAA' } }]);
