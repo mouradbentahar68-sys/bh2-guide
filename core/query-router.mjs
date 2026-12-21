@@ -6,21 +6,19 @@ import { createMiyousheService, normalizeConstellation } from './miyoushe-servic
 import { normalizeEquipName } from '../guide-studio/data/equip-lookup.mjs';
 
 const HELP_TEXT = [
-  '【崩坏学园2 攻略与社团助手 · 指令一览（无需加 /，直接发即可）】',
-  '· 水瓶配装 / 处女配装 … —— 12星灵配装图（社团有定制时优先发社团版，其余自动调泥头车最新攻略）',
-  '· 配装表                —— 查看全部可查星灵与社团特调列表',
-  '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 最新测评 —— 调泥头车最新专题图',
-  '· 黑天鹅替代 / 冰饮下位  —— 找缺限定时的平民/垃圾屋下位替代',
-  '· 垃圾屋 [装备名]       —— 看共鸣屋 T1~T3 兑换推荐或查单件档位',
-  '· 万神屋 [装备名]       —— 看万神屋推荐兑换名单',
-  '· 查 <装备名或外号>     —— 支持外号查满破技能与获取池（避让搞事bot的「装备卡」）',
-  '· link数值 / 机制 备用   —— 查使魔特性链接 1~15 层精确数值与机制',
-  '· 团规 / 团战作业 [关卡] —— 查看本社团团规与当期团战作业',
-  '· 攻略帮助 / 刷新攻略   —— 查看本菜单 / 管理员热刷新社团与米游社缓存',
+  '【崩坏学园2 攻略与社团助手】',
+  '· 水瓶配装 / 处女配装 … —— 查看 12 星灵配装图（发「配装表」看完整列表）',
+  '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 最新测评',
+  '· 黑天鹅替代 / 冰饮下位  —— 查询缺件下位替代方案',
+  '· 垃圾屋 [装备名] / 万神屋 [装备名] —— 兑换推荐与单件档位',
+  '· 查 <装备名或简称>     —— 查询装备面板、获取途径与满破技能',
+  '· link数值 / 机制 备用   —— 使魔特性链接 1~15 层数值与基础机制',
+  '· 团规 / 团战作业 [关卡] —— 查看社团团规与当期团战作业',
+  '· 刷新攻略              —— 管理员刷新配置与攻略缓存',
 ].join('\n');
 
-// 明确避让群内「搞事bot」原有指令，同群共存时不抢话、不重复回复
-const GAOSHI_BOT_RE = /^(?:装备卡\S+|查询装备\s*\S+|查询\S*玩家\S*|查询\s*\[CQ:at|绑定\S*玩家\S*|(?:公主|魔女|魔法少女|梦想)(?:十连|百连)|启用\S+|禁用\S+|禁言\S*|闭嘴\S*|manosaba\b)/i;
+// 忽略群内其他常见机器人的指令格式，避免多 bot 同群时冲突
+const EXTERNAL_BOT_RE = /^(?:装备卡\S+|查询装备\s*\S+|查询\S*玩家\S*|查询\s*\[CQ:at|绑定\S*玩家\S*|(?:公主|魔女|魔法少女|梦想)(?:十连|百连)|启用\S+|禁用\S+|禁言\S*|闭嘴\S*|manosaba\b)/i;
 
 export function normalizeReply(reply) {
   if (!reply) return null;
@@ -63,8 +61,8 @@ export function createAssistant(options = {}) {
     const t = text.trim();
     if (!t) return null;
 
-    // 1. 无前缀且未 @ 本 bot 时，主动避让搞事bot指令
-    if (!hasPrefix && !mentioned && GAOSHI_BOT_RE.test(t)) {
+    // 1. 避让其他机器人的指令前缀
+    if (!hasPrefix && !mentioned && EXTERNAL_BOT_RE.test(t)) {
       return null;
     }
 
@@ -249,10 +247,9 @@ export function createAssistant(options = {}) {
         const guildName = data.guild.meta?.name || (data.guild.mounted ? '已挂载（未命名）' : '未挂载');
         return normalizeReply([
           '【bh2-guide 运行状态】',
-          `· 触发模式：${prefix ? `前缀 "${prefix}"` : '无前缀自然口令（兼容搞事bot同群共存）'}`,
-          `· 社团私有库：${data.guild.mounted ? `已启用（${guildName}）` : '未挂载（仅使用泥头车与公共攻略库）'}`,
-          `· 本地/社团配装：${data.builds.length} 套（社团 ${data.builds.filter(b => b._source === 'guild').length} / 公共 ${data.builds.filter(b => b._source === 'public').length}）`,
-          `· 已加载问答：${data.qa.length} 条｜合并别名：${Object.keys(data.aliases).length} 个`,
+          `· 指令前缀：${prefix ? `"${prefix}"` : '无'}`,
+          `· 社团配置：${data.guild.mounted ? `已加载（${guildName}）` : '未加载'}`,
+          `· 本地配装：${data.builds.length} 套｜问答：${data.qa.length} 条｜别名：${Object.keys(data.aliases).length} 个`,
         ].join('\n'));
       }
       case 'reload': {

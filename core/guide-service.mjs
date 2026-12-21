@@ -1,5 +1,7 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { normalizeEquipName } from '../guide-studio/data/equip-lookup.mjs';
 import { CONSTELLATIONS, normalizeConstellation } from './miyoushe-service.mjs';
 
@@ -26,6 +28,19 @@ const MIME_BY_EXT = {
 function readLocalImagePayload(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return null;
   const ext = path.extname(filePath).toLowerCase();
+  // NTQQ / iOS QQ 对无尺寸头部的 WebP 会显示成空白框；本地若是 .webp 自动转成临时 PNG 再发
+  if (ext === '.webp' && process.platform === 'darwin') {
+    const tmpPng = path.join(os.tmpdir(), `bh2-guild-${Date.now()}-${Math.random().toString(36).slice(2)}.png`);
+    try {
+      execFileSync('sips', ['-s', 'format', 'png', filePath, '--out', tmpPng], { stdio: 'ignore' });
+      const buf = fs.readFileSync(tmpPng);
+      return { mime: 'image/png', base64: buf.toString('base64'), localPath: filePath };
+    } catch {
+      // 转换失败则按原文件兜底
+    } finally {
+      try { fs.rmSync(tmpPng, { force: true }); } catch {}
+    }
+  }
   const buf = fs.readFileSync(filePath);
   return {
     mime: MIME_BY_EXT[ext] || 'image/png',
@@ -88,12 +103,14 @@ export function createGuideService({ store, equipService, miyousheService }) {
       lines.push(`💡 缺限定可发：${examples}`);
     }
 
-    const images = [];
     if (build._imageFile) {
       const img = readLocalImagePayload(build._imageFile);
-      if (img) images.push(img);
+      if (img) {
+        // 有配装图时只发纯图，不附带多余文字
+        return { text: '', images: [img] };
+      }
     }
-    return { text: lines.join('\n'), images };
+    return { text: lines.join('\n'), images: [] };
   }
 
   async function formatBuildReply(rawQuery, { force = false } = {}) {
@@ -101,8 +118,8 @@ export function createGuideService({ store, equipService, miyousheService }) {
     const q = String(rawQuery || '').trim();
     if (!q) {
       const lines = [
-        '【可查配装一览】（直接发「水瓶配装」「处女配装」即可，无需加 /）',
-        `· 十二星灵（泥头车最新配装图）：${CONSTELLATIONS.map(s => `${s}配装`).join('、')}`,
+        '【可查配装一览】',
+        `· 十二星灵：${CONSTELLATIONS.map(s => `${s}配装`).join('、')}`,
       ];
       const guildBuilds = data.builds.filter(b => b._source === 'guild');
       if (guildBuilds.length) {
@@ -119,26 +136,19 @@ export function createGuideService({ store, equipService, miyousheService }) {
       return formatStructuredBuild(guildHits[0]);
     }
 
-    // 2. 公开 12 星灵配装：优先调用米游社「攻略组崩崩泥头车」最新一期星灵配装图
+    // 2. 公开 12 星灵配装：优先调用米游社「攻略组崩崩泥头车」最新一期星灵配装图（有图只发纯图）
     const starName = normalizeConstellation(q);
     if (starName && miyousheService) {
       try {
         const remote = await miyousheService.getConstellationBuild(starName, { force });
         if (remote) {
-          const lines = [
-            `【空想星灵·${remote.star}】${remote.groupName ? `${remote.groupName} · ` : ''}${remote.title} [公共攻略]`,
-            `来源：米游社 @${remote.author}（${remote.url}）`,
-          ];
-          // 若本地公开库同时收录了该星灵的下位替代提示，一并附上指引
-          const publicSupp = findBuilds(starName, { source: 'public' })[0];
-          if (publicSupp?.alternatives?.length) {
-            const altTips = publicSupp.alternatives
-              .slice(0, 3)
-              .map(a => `${a.aliases?.[0] || a.target}替代`)
-              .join('、');
-            lines.push(`💡 缺装备可发：${altTips}`);
+          if (remote.images?.length) {
+            return { text: '', images: remote.images };
           }
-          return { text: lines.join('\n'), images: remote.images };
+          return {
+            text: `【空想星灵·${remote.star}】${remote.title}\n${remote.url}`,
+            images: [],
+          };
         }
       } catch {
         // 米游社离线或未命中缓存时自动降级到本地 JSON
@@ -169,12 +179,12 @@ export function createGuideService({ store, equipService, miyousheService }) {
         }
         return { text: `暂未获取到最新的专题攻略（${sectionKey}）。`, images: [] };
       }
-      const extraNote = topic.totalImages > topic.images.length
-        ? `\n（原帖共 ${topic.totalImages} 张图，此处展示前 ${topic.images.length} 张，完整见原帖）`
-        : '';
+      if (topic.images?.length) {
+        return { text: '', images: topic.images };
+      }
       return {
-        text: `【${topic.label}】${topic.title}\n来源：米游社 @${topic.author}（${topic.url}）${extraNote}`,
-        images: topic.images,
+        text: `【${topic.label}】${topic.title}\n${topic.url}`,
+        images: [],
       };
     } catch (err) {
       return { text: `拉取米游社攻略失败（${err.message || '网络异常'}），请稍后再试。`, images: [] };
@@ -204,9 +214,12 @@ export function createGuideService({ store, equipService, miyousheService }) {
           images: [],
         };
       }
+      if (res.images?.length) {
+        return { text: '', images: res.images };
+      }
       return {
-        text: `${res.title}\n来源：米游社 @${res.author}（${res.url}）`,
-        images: res.images,
+        text: `${res.title}\n${res.url}`,
+        images: [],
       };
     } catch (err) {
       return { text: `拉取装备测评失败（${err.message || '网络异常'}）。`, images: [] };

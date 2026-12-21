@@ -31,14 +31,14 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
     getGuideImage,
   };
 
-  async function resolveImagePayload(url, size = 'full') {
+  async function resolveImagePayload(url, size = 'qq') {
     if (!url) return null;
     try {
       const cached = await api.getGuideImage(url, size);
       if (cached?.buf) {
         return {
           url,
-          mime: cached.type || 'image/webp',
+          mime: cached.type || 'image/jpeg',
           base64: cached.buf.toString('base64'),
           localPath: cached.file || '',
         };
@@ -80,7 +80,7 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
     for (const group of groups) {
       for (const star of group.stars || []) {
         if (star.name === starName) {
-          const img = await resolveImagePayload(star.image, 'full');
+          const img = await resolveImagePayload(star.image, 'qq');
           return {
             star: starName,
             groupName: group.name || '',
@@ -107,7 +107,7 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
 
     const post = await api.getGuidePost(summary.id, force);
     const imageUrls = (post.images || []).slice(0, maxImages);
-    const images = (await Promise.all(imageUrls.map(u => resolveImagePayload(u, 'full')))).filter(Boolean);
+    const images = (await Promise.all(imageUrls.map(u => resolveImagePayload(u, 'qq')))).filter(Boolean);
     return {
       key: sectionKey,
       label: section.label,
@@ -140,7 +140,7 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
 
     const post = await api.getGuidePost(hit.id, force);
     const imageUrls = (post.images || []).slice(0, 3);
-    const images = (await Promise.all(imageUrls.map(u => resolveImagePayload(u, 'full')))).filter(Boolean);
+    const images = (await Promise.all(imageUrls.map(u => resolveImagePayload(u, 'qq')))).filter(Boolean);
     return {
       mode: 'detail',
       title: post.title,

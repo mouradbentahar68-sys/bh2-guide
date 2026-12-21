@@ -24,7 +24,7 @@ const POST_TTL = 24 * 3600e3;
 const LATEST_ONLY = [
   { key: 'tier', label: '星灵节奏榜', re: /星灵节奏榜/ },
   { key: 'build', label: '星灵配装表', re: /星灵配装表/ },
-  { key: 'link', label: '使魔 link 搭配', re: /使魔\s*link/i },
+  { key: 'link', label: '使魔 link 搭配', re: /使魔\s*link/i, search: '使魔link' },
   { key: 'wish', label: '祈愿解析', re: /祈愿/, recent: true }, // 跟活动走，过期就不要
   // 不按版本重发的专题：最近 50 帖里没有就按标题搜作者的帖子
   { key: 'mow', label: '割草搭配', re: /割草/, search: '割草搭配' },
@@ -158,7 +158,17 @@ export async function getGuidePost(id, force = false) {
   }
 }
 
-// 图片代理：只放行米游社图床，转 webp 并落盘缓存
+// 图片代理：只放行米游社图床，转 webp（或 QQ 直发用 jpg）并落盘缓存
+function cacheFileForVariant(url, variant) {
+  const ext =
+    variant === 'image/format,jpg/quality,q_92' ? 'jpg'
+    : variant ? 'webp'
+    : (path.extname(url.pathname).slice(1).toLowerCase() || 'png').replace('jpeg', 'jpg');
+  if (!['webp', 'png', 'jpg', 'gif'].includes(ext)) return null;
+  const key = crypto.createHash('sha1').update(url.origin + url.pathname + variant).digest('hex');
+  return path.join(cacheDir, 'img', `${key}.${ext}`);
+}
+
 async function cacheImage(src, size) {
   let url;
   try {
@@ -167,19 +177,43 @@ async function cacheImage(src, size) {
     return null;
   }
   if (url.protocol !== 'https:' || url.hostname !== IMG_HOST) return null;
-  // orig：原图，供复制/下载；其余转 webp 省流量
-  const variant = size === 'thumb' ? 'image/resize,s_480/format,webp' : size === 'orig' ? '' : 'image/format,webp/quality,q_90';
-  const ext = variant ? 'webp' : (path.extname(url.pathname).slice(1).toLowerCase() || 'png').replace('jpeg', 'jpg');
-  if (!['webp', 'png', 'jpg', 'gif'].includes(ext)) return null;
-  const key = crypto.createHash('sha1').update(url.origin + url.pathname + variant).digest('hex');
-  const file = path.join(cacheDir, 'img', `${key}.${ext}`);
+  // orig：原图；qq：转高画质 jpg（避免 NTQQ/iOS QQ 对 webp 无缩略图导致白框）；其余转 webp 省流量
+  const variant =
+    size === 'thumb' ? 'image/resize,s_480/format,webp'
+    : size === 'orig' ? ''
+    : size === 'qq' ? 'image/format,jpg/quality,q_92'
+    : 'image/format,webp/quality,q_90';
+  const file = cacheFileForVariant(url, variant);
+  if (!file) return null;
   try {
     await fs.access(file);
     return file;
   } catch {}
+
+  // 若是 QQ 请求 jpg，且本地已有同 URL 缓存好的原图或 webp，直接本机秒转 jpg，不重新走外网下载
+  if (size === 'qq') {
+    const localOrig = cacheFileForVariant(url, '');
+    const localWebp = cacheFileForVariant(url, 'image/format,webp/quality,q_90');
+    for (const candidate of [localOrig, localWebp]) {
+      if (!candidate) continue;
+      try {
+        await fs.access(candidate);
+        if (candidate.endsWith('.jpg') || candidate.endsWith('.png')) {
+          return candidate;
+        }
+        if (process.platform === 'darwin') {
+          await fs.mkdir(path.dirname(file), { recursive: true });
+          await run('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '92', candidate, '--out', file], { timeout: 15000 });
+          await fs.access(file);
+          return file;
+        }
+      } catch {}
+    }
+  }
+
   const res = await fetch(`${url.origin}${url.pathname}${variant ? `?x-oss-process=${variant}` : ''}`, {
     headers: HEADERS,
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());

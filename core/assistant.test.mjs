@@ -82,7 +82,7 @@ function createMockMiyoushe() {
   });
 }
 
-test('无前缀口令模式：直接调泥头车12星灵与专题图、查下位替代、主动避让搞事bot与群聊闲聊', async () => {
+test('指令路由：12星灵与专题图查询、下位替代、外部指令忽略与闲聊防误触', async () => {
   const assistant = createAssistant({
     root: PROJECT_ROOT,
     guildDataDir: path.join(os.tmpdir(), `bh2-nonexistent-guild-${Date.now()}`),
@@ -95,8 +95,8 @@ test('无前缀口令模式：直接调泥头车12星灵与专题图、查下位
   assert.equal(await assistant.handleMessage('主线攻略怎么打'), null);
   assert.equal(await assistant.handleMessage('黑天鹅能替代什么吗'), null);
 
-  // 2. 搞事bot指令全部静默避让，同群不撞车
-  for (const gaoshiCmd of [
+  // 2. 其他常见图鉴/抽卡指令格式静默忽略
+  for (const extCmd of [
     '装备卡七海千秋',
     '查询装备 索尔',
     '查询国服玩家1001',
@@ -108,32 +108,31 @@ test('无前缀口令模式：直接调泥头车12星灵与专题图、查下位
     '禁言我',
     'manosaba -l',
   ]) {
-    assert.equal(await assistant.handleMessage(gaoshiCmd), null, `应避让搞事bot指令: ${gaoshiCmd}`);
+    assert.equal(await assistant.handleMessage(extCmd), null, `应忽略外部指令: ${extCmd}`);
   }
 
-  // 3. 无前缀直接查 12 星灵配装（直接调泥头车米游社配装图）
+  // 3. 无前缀直接查 12 星灵配装（直接调泥头车米游社配装图，有图只发纯图不带废话文字）
   const virgo = await assistant.handleMessage('处女配装');
-  assert.match(virgo.text, /空想星灵·处女/);
-  assert.match(virgo.text, /攻略组崩崩泥头车/);
+  assert.equal(virgo.text, '');
   assert.equal(virgo.images.length, 1);
   assert.ok(virgo.images[0].base64);
 
   const aquarius = await assistant.handleMessage('水瓶配装');
-  assert.match(aquarius.text, /空想星灵·水瓶/);
-  assert.match(aquarius.text, /黑天鹅替代/); // 自动附带本地补充的下位替代提示
+  assert.equal(aquarius.text, '');
   assert.equal(aquarius.images.length, 1);
 
-  // 4. 泥头车专题：节奏榜 / 使魔link / 割草搭配 / 最新测评
+  // 4. 泥头车专题：节奏榜 / 使魔link / 割草搭配（有图只发纯图） / 最新测评（列表才发文字）
   const tier = await assistant.handleMessage('星灵节奏榜');
-  assert.match(tier.text, /星灵节奏榜/);
+  assert.equal(tier.text, '');
   assert.equal(tier.images.length, 1);
 
   const link = await assistant.handleMessage('使魔link');
-  assert.match(link.text, /使魔 link 搭配/);
+  assert.equal(link.text, '');
   assert.equal(link.images.length, 1);
 
   const mow = await assistant.handleMessage('割草搭配');
-  assert.match(mow.text, /割草搭配/);
+  assert.equal(mow.text, '');
+  assert.equal(mow.images.length, 1);
 
   const review = await assistant.handleMessage('最新测评');
   assert.match(review.text, /塞可的注视/);
@@ -169,16 +168,15 @@ test('挂载 guild-data 后：社团私有 JSON 或同名图片优先覆盖泥�
     assert.match(water.text, /\[社团私有\]/);
     assert.match(water.text, /社团团战特调版/);
 
-    // 2. 处女命中 guild-data/builds/处女.png 社团自制配装图
+    // 2. 处女命中 guild-data/builds/处女.png 社团自制配装图（只发纯图）
     const virgo = await assistant.handleMessage('处女配装');
-    assert.match(virgo.text, /\[社团私有\]/);
+    assert.equal(virgo.text, '');
     assert.equal(virgo.images.length, 1);
     assert.ok(virgo.images[0].localPath.endsWith('处女.png'));
 
-    // 3. 社团未定制的狮子座，自动回落到泥头车米游社公开配装图
+    // 3. 社团未定制的狮子座，自动回落到泥头车米游社公开配装图（只发纯图）
     const leo = await assistant.handleMessage('狮子配装');
-    assert.match(leo.text, /\[公共攻略\]/);
-    assert.match(leo.text, /攻略组崩崩泥头车/);
+    assert.equal(leo.text, '');
     assert.equal(leo.images.length, 1);
 
     // 4. 无前缀查团规、团战作业与社团自定义口令问答
@@ -259,7 +257,7 @@ test('Webhook 适配器：无前缀指令鉴权、群白名单与图文返回', 
     });
     const okJson = await okRes.json();
     assert.equal(okJson.ok, true);
-    assert.match(okJson.reply, /空想星灵·狮子/);
+    assert.equal(okJson.reply, '');
     assert.equal(okJson.images.length, 1);
   } finally {
     server.close();
