@@ -25,6 +25,17 @@ const RESERVED_TRIGGERS = new Set([
   '禁用禁言',
   '启用抽签',
   '禁用抽签',
+  '群通知设置',
+  '查看迎新',
+  '关闭入群欢迎',
+  '关闭入群提醒',
+  '关闭退群信息',
+  '关闭退群提醒',
+  '关闭踢人信息',
+  '关闭踢人提醒',
+  '测试入群欢迎',
+  '测试退群信息',
+  '测试踢人信息',
 ]);
 
 function detectImageExt(buf) {
@@ -113,7 +124,7 @@ export function isAdminCandidateText(rawText) {
   const t = String(rawText || '').trim().replace(/^[/#]/, '').trim();
   if (!t) return false;
   if (/^(?:刷新攻略|重载攻略)$/i.test(t)) return true;
-  if (/^(?:代绑|添加团员|导入团员|移除团员|设置入群欢迎|设置退群信息|设置踢人信息|启用禁言|禁用禁言|启用抽签|禁用抽签|禁言(?!我)|闭嘴|解禁|roll\s)/i.test(t)) return true;
+  if (/^(?:代绑|添加团员|导入团员|移除团员|设置(?:入群欢迎|入群提醒|欢迎词|退群信息|退群提醒|退群词|踢人信息|踢人提醒|踢人词)|关闭(?:入群欢迎|入群提醒|退群信息|退群提醒|踢人信息|踢人提醒)|测试(?:入群欢迎|退群信息|踢人信息)|启用禁言|禁用禁言|启用抽签|禁用抽签|禁言(?!我)|闭嘴|解禁|roll\s)/i.test(t)) return true;
   const cmd = parseRuleCommand(t);
   return Boolean(cmd && (cmd.action === 'upsert' || cmd.action === 'delete'));
 }

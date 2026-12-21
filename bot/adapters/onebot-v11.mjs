@@ -138,7 +138,10 @@ export function startOneBotAdapter({ assistant, config }) {
   let closedByUser = false;
   let ws = null;
   let echoSeq = 0;
+  let warmTimer = null;
   const pendingRpc = new Map();
+  // 本地缓存群成员昵称与群名片（groupId:userId -> { nickname, card }），确保成员退群或被踢后仍能拿到准确昵称
+  const memberDirectory = new Map();
 
   function buildWsUrl() {
     const url = new URL(config.onebotWsUrl);
@@ -188,16 +191,72 @@ export function startOneBotAdapter({ assistant, config }) {
     }
   }
 
-  async function resolveUserName(groupId, userId) {
-    if (!userId) return '';
-    if (groupId) {
-      const m = await callApi('get_group_member_info', { group_id: Number(groupId) || groupId, user_id: Number(userId) || userId });
-      if (m.ok && (m.data?.card || m.data?.nickname)) {
-        return String(m.data.card || m.data.nickname);
+  function rememberMember(groupId, userId, { nickname = '', card = '' } = {}) {
+    const gid = String(groupId || '');
+    const uid = String(userId || '');
+    if (!gid || !uid || uid === '0') return;
+    const key = `${gid}:${uid}`;
+    const prev = memberDirectory.get(key) || { nickname: '', card: '' };
+    memberDirectory.set(key, {
+      nickname: String(nickname || prev.nickname || '').trim(),
+      card: String(card || prev.card || '').trim(),
+    });
+  }
+
+  async function warmAllGroupMembers() {
+    const gRes = await callApi('get_group_list', {}, 6000);
+    if (!gRes.ok || !Array.isArray(gRes.data)) return;
+    for (const g of gRes.data) {
+      const gid = String(g?.group_id ?? '');
+      if (!gid || (allowedGroups.size > 0 && !allowedGroups.has(gid))) continue;
+      const mRes = await callApi('get_group_member_list', { group_id: Number(gid) || gid }, 8000);
+      if (mRes.ok && Array.isArray(mRes.data)) {
+        for (const m of mRes.data) {
+          rememberMember(gid, m?.user_id, { nickname: m?.nickname, card: m?.card });
+        }
       }
     }
-    const s = await callApi('get_stranger_info', { user_id: Number(userId) || userId });
-    return s.ok && s.data?.nickname ? String(s.data.nickname) : String(userId);
+  }
+
+  async function resolveUserName(groupId, userId, { preferCard = false, fresh = false } = {}) {
+    const gid = String(groupId || '');
+    const uid = String(userId || '');
+    if (!uid || uid === '0') return '';
+
+    const pick = entry => {
+      if (!entry) return '';
+      return preferCard ? entry.card || entry.nickname : entry.nickname || entry.card;
+    };
+
+    if (!fresh && gid) {
+      const cached = pick(memberDirectory.get(`${gid}:${uid}`));
+      if (cached) return cached;
+    }
+
+    if (gid) {
+      const m = await callApi('get_group_member_info', {
+        group_id: Number(gid) || gid,
+        user_id: Number(uid) || uid,
+        no_cache: fresh,
+      });
+      if (m.ok && (m.data?.card || m.data?.nickname)) {
+        rememberMember(gid, uid, { nickname: m.data.nickname, card: m.data.card });
+        const picked = pick(memberDirectory.get(`${gid}:${uid}`));
+        if (picked) return picked;
+      }
+    }
+
+    if (gid) {
+      const cached = pick(memberDirectory.get(`${gid}:${uid}`));
+      if (cached) return cached;
+    }
+
+    const s = await callApi('get_stranger_info', { user_id: Number(uid) || uid });
+    if (s.ok && s.data?.nickname) {
+      if (gid) rememberMember(gid, uid, { nickname: s.data.nickname });
+      return String(s.data.nickname).trim();
+    }
+    return uid;
   }
 
   function connect() {
@@ -211,6 +270,10 @@ export function startOneBotAdapter({ assistant, config }) {
     ws.addEventListener('open', () => {
       reconnectDelay = 2000;
       console.log(`[OneBot] 已连接 (${safeLogUrl})${allowedGroups.size ? `，白名单群数：${allowedGroups.size}` : '，未限制群白名单'}`);
+      // 连接成功后预热群成员列表，确保退群/被踢成员即使未发过言也能解析出 QQ 号与昵称
+      setTimeout(() => { warmAllGroupMembers().catch(() => {}); }, 800);
+      if (warmTimer) clearInterval(warmTimer);
+      warmTimer = setInterval(() => { warmAllGroupMembers().catch(() => {}); }, 30 * 60 * 1000);
     });
 
     ws.addEventListener('message', async ev => {
@@ -228,7 +291,7 @@ export function startOneBotAdapter({ assistant, config }) {
         return;
       }
 
-      // 群成员变动通知（入群欢迎 / 退群信息 / 踢人信息）
+      // 群成员变动通知（入群欢迎 / 退群丢人 / 踢人信息）
       if (
         payload?.post_type === 'notice' &&
         (payload.notice_type === 'group_increase' || payload.notice_type === 'group_decrease') &&
@@ -237,26 +300,45 @@ export function startOneBotAdapter({ assistant, config }) {
         const groupId = String(payload.group_id ?? '');
         if (!groupId || (allowedGroups.size > 0 && !allowedGroups.has(groupId))) return;
         const userId = String(payload.user_id ?? '');
+        if (!userId || userId === '0') return;
         if (payload.self_id && userId === String(payload.self_id)) return;
         if (payload.sub_type === 'kick_me') return;
 
-        const userName = await resolveUserName(
-          payload.notice_type === 'group_increase' ? groupId : '',
-          userId,
-        );
+        const isIncrease = payload.notice_type === 'group_increase';
+        const hintUserName = String(payload.user_name || payload.nickname || '').trim();
+        if (hintUserName) {
+          rememberMember(groupId, userId, { nickname: hintUserName });
+        }
+        const userName = await resolveUserName(groupId, userId, {
+          preferCard: false,
+          fresh: isIncrease && !hintUserName,
+        });
+        if (!isIncrease) {
+          memberDirectory.delete(`${groupId}:${userId}`);
+        }
+
         const operatorId = payload.operator_id ? String(payload.operator_id) : '';
-        const operatorName =
-          payload.notice_type === 'group_decrease' && payload.sub_type === 'kick' && operatorId
-            ? await resolveUserName(groupId, operatorId)
-            : '';
+        const isRealKick =
+          !isIncrease &&
+          payload.sub_type === 'kick' &&
+          Boolean(operatorId) &&
+          operatorId !== '0' &&
+          operatorId !== userId;
+        const hintOperatorName = String(payload.operator_name || '').trim();
+        if (isRealKick && hintOperatorName) {
+          rememberMember(groupId, operatorId, { nickname: hintOperatorName });
+        }
+        const operatorName = isRealKick
+          ? await resolveUserName(groupId, operatorId, { preferCard: true })
+          : '';
 
         const noticeReply = assistant.handleGroupNotice({
           noticeType: payload.notice_type,
-          subType: String(payload.sub_type || ''),
+          subType: isRealKick ? 'kick' : isIncrease ? String(payload.sub_type || 'approve') : 'leave',
           groupId,
           userId,
           userName,
-          operatorId,
+          operatorId: isRealKick ? operatorId : '',
           operatorName,
         });
         const msg = buildOneBotReplySegments(noticeReply);
@@ -276,6 +358,13 @@ export function startOneBotAdapter({ assistant, config }) {
 
       if (isGroup && allowedGroups.size > 0 && !allowedGroups.has(groupId)) {
         return;
+      }
+
+      if (isGroup && payload.sender) {
+        rememberMember(groupId, userId, {
+          nickname: payload.sender.nickname,
+          card: payload.sender.card,
+        });
       }
 
       const extracted = extractOneBotMessage(payload);
@@ -373,6 +462,10 @@ export function startOneBotAdapter({ assistant, config }) {
     });
 
     ws.addEventListener('close', () => {
+      if (warmTimer) {
+        clearInterval(warmTimer);
+        warmTimer = null;
+      }
       for (const [, resolveFn] of pendingRpc) resolveFn({ status: 'failed' });
       pendingRpc.clear();
       if (closedByUser) return;

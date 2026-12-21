@@ -3,35 +3,49 @@ import path from 'node:path';
 
 const DICE_COOLDOWN_MS = 60 * 1000;
 
+export const DEFAULT_LEAVE_TEMPLATE = '$name($qq)退群了，真的太逊了！';
+export const DEFAULT_KICK_TEMPLATE = '$name($qq)被$at移出群聊';
+
 /**
- * 将含有 $at / $name / $qq / $admin 的模板展开为纯文本 + OneBot segments（支持真实 @）
+ * 将含有 $at / $name / $qq / $admin 的模板展开为纯文本 + OneBot segments（支持真实 @ 并附带显示名）
  */
-export function expandNoticeTemplate(template, { targetQq = '', targetName = '', adminQq = '', adminName = '', atTarget = 'user' } = {}) {
+export function expandNoticeTemplate(
+  template,
+  { targetQq = '', targetName = '', adminQq = '', adminName = '', atTarget = 'user' } = {},
+) {
   const raw = String(template || '');
   if (!raw) return null;
 
-  const replacedVars = raw
-    .replace(/\$name/g, String(targetName || targetQq || ''))
-    .replace(/\$qq/g, String(targetQq || ''))
-    .replace(/\$admin/g, String(adminName || adminQq || ''));
+  const resolvedTargetName = String(targetName || targetQq || '');
+  const resolvedAdminName = String(adminName || adminQq || '');
 
-  const atQq = atTarget === 'admin' ? String(adminQq || '') : String(targetQq || '');
+  const replacedVars = raw
+    .replace(/\$name/g, resolvedTargetName)
+    .replace(/\$qq/g, String(targetQq || ''))
+    .replace(/\$admin/g, resolvedAdminName);
+
+  const isAtAdmin = atTarget === 'admin';
+  const atQq = isAtAdmin ? String(adminQq || '') : String(targetQq || '');
+  const atDisplayName = isAtAdmin ? resolvedAdminName : resolvedTargetName;
+
   const chunks = replacedVars.split('$at');
   if (chunks.length === 1 || !atQq) {
-    const plain = replacedVars.replace(/\$at/g, atQq ? `@${atQq}` : '');
+    const plain = replacedVars.replace(/\$at/g, atDisplayName ? `@${atDisplayName}` : '');
     return { text: plain, segments: [{ type: 'text', data: { text: plain } }] };
   }
 
   const segments = [];
   const textPreview = [];
+  const atData = atDisplayName && atDisplayName !== atQq ? { qq: atQq, name: atDisplayName } : { qq: atQq };
+
   chunks.forEach((part, idx) => {
     if (part) {
       segments.push({ type: 'text', data: { text: part } });
       textPreview.push(part);
     }
     if (idx < chunks.length - 1) {
-      segments.push({ type: 'at', data: { qq: atQq } });
-      textPreview.push(`@${atQq}`);
+      segments.push({ type: 'at', data: atData });
+      textPreview.push(`@${atDisplayName || atQq}`);
     }
   });
   return { text: textPreview.join(''), segments };
@@ -76,10 +90,30 @@ export function createGroupAdminService({
     const gid = String(groupId || 'default');
     const groups = loadAll();
     const cur = groups[gid] || {};
+
+    const welcomeTemplate = String(cur.welcomeTemplate || '');
+    const welcomeEnabled = cur.welcomeEnabled !== undefined ? Boolean(cur.welcomeEnabled) : Boolean(welcomeTemplate);
+
+    // 退群与踢人默认开启，使用内置模板；管理员可自由改文案，也可显式关闭
+    const leaveEnabled = cur.leaveEnabled !== undefined ? Boolean(cur.leaveEnabled) : true;
+    const leaveTemplate =
+      cur.leaveTemplate !== undefined && String(cur.leaveTemplate) !== ''
+        ? String(cur.leaveTemplate)
+        : DEFAULT_LEAVE_TEMPLATE;
+
+    const kickEnabled = cur.kickEnabled !== undefined ? Boolean(cur.kickEnabled) : true;
+    const kickTemplate =
+      cur.kickTemplate !== undefined && String(cur.kickTemplate) !== ''
+        ? String(cur.kickTemplate)
+        : DEFAULT_KICK_TEMPLATE;
+
     return {
-      welcomeTemplate: String(cur.welcomeTemplate || ''),
-      leaveTemplate: String(cur.leaveTemplate || ''),
-      kickTemplate: String(cur.kickTemplate || ''),
+      welcomeEnabled,
+      welcomeTemplate,
+      leaveEnabled,
+      leaveTemplate,
+      kickEnabled,
+      kickTemplate,
       muteEnabled: cur.muteEnabled !== false,
       rollEnabled: cur.rollEnabled !== false,
     };
@@ -88,17 +122,29 @@ export function createGroupAdminService({
   function updateGroupConfig(groupId, patch) {
     const gid = String(groupId || 'default');
     const groups = structuredClone(loadAll());
+    const prevRaw = groups[gid] || {};
     groups[gid] = {
-      ...getGroupConfig(gid),
+      ...prevRaw,
       ...patch,
     };
     saveAll(groups);
-    return groups[gid];
+    return getGroupConfig(gid);
+  }
+
+  function formatNoticeSettingsSummary(groupId) {
+    const cfg = getGroupConfig(groupId);
+    return [
+      '【本群入群与退群提醒配置】',
+      `· 入群欢迎：${cfg.welcomeEnabled && cfg.welcomeTemplate ? cfg.welcomeTemplate : '未开启（发「设置入群欢迎 内容」开启）'}`,
+      `· 自己退群：${cfg.leaveEnabled ? cfg.leaveTemplate : '已关闭'}`,
+      `· 管理踢人：${cfg.kickEnabled ? cfg.kickTemplate : '已关闭'}`,
+      '可用变量：$at（艾特新成员/踢人管理）、$name（成员昵称）、$qq（成员QQ号）、$admin（踢人管理昵称）',
+    ].join('\n');
   }
 
   function buildMemberIncreaseReply({ groupId, userId, userName }) {
     const cfg = getGroupConfig(groupId);
-    if (!cfg.welcomeTemplate) return null;
+    if (!cfg.welcomeEnabled || !cfg.welcomeTemplate) return null;
     return expandNoticeTemplate(cfg.welcomeTemplate, {
       targetQq: userId,
       targetName: userName || userId,
@@ -106,27 +152,37 @@ export function createGroupAdminService({
     });
   }
 
-  function buildMemberDecreaseReply({ groupId, subType, userId, userName, operatorId = '', operatorName = '' }) {
+  function buildMemberDecreaseReply({
+    groupId,
+    subType,
+    userId,
+    userName,
+    operatorId = '',
+    operatorName = '',
+  }) {
     const cfg = getGroupConfig(groupId);
-    if (subType === 'kick') {
-      if (!cfg.kickTemplate) return null;
+    const opStr = String(operatorId || '').trim();
+    const uidStr = String(userId || '').trim();
+    // 兼容部分协议端（如 waylay）将主动退群也标记为 sub_type="kick" 但 operator_id=0 的情况
+    const isRealKick = subType === 'kick' && Boolean(opStr) && opStr !== '0' && opStr !== uidStr;
+
+    if (isRealKick) {
+      if (!cfg.kickEnabled || !cfg.kickTemplate) return null;
       return expandNoticeTemplate(cfg.kickTemplate, {
-        targetQq: userId,
-        targetName: userName || userId,
-        adminQq: operatorId,
-        adminName: operatorName || operatorId,
+        targetQq: uidStr,
+        targetName: userName || uidStr,
+        adminQq: opStr,
+        adminName: operatorName || opStr,
         atTarget: 'admin',
       });
     }
-    if (subType === 'leave') {
-      if (!cfg.leaveTemplate) return null;
-      return expandNoticeTemplate(cfg.leaveTemplate, {
-        targetQq: userId,
-        targetName: userName || userId,
-        atTarget: 'user',
-      });
-    }
-    return null;
+
+    if (!cfg.leaveEnabled || !cfg.leaveTemplate) return null;
+    return expandNoticeTemplate(cfg.leaveTemplate, {
+      targetQq: uidStr,
+      targetName: userName || uidStr,
+      atTarget: 'user',
+    });
   }
 
   function handleRoll({ groupId, count, atUsers = [], atAll = false, groupMemberPool = [], isAdmin = false, selfId = '' }) {
@@ -157,7 +213,6 @@ export function createGroupAdminService({
       return { text: `候选共 ${candidates.length} 人，不能抽取 ${n} 人。` };
     }
 
-    // Fisher-Yates 洗牌取前 n 个
     const pool = [...candidates];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
@@ -202,6 +257,7 @@ export function createGroupAdminService({
   return {
     getGroupConfig,
     updateGroupConfig,
+    formatNoticeSettingsSummary,
     buildMemberIncreaseReply,
     buildMemberDecreaseReply,
     handleRoll,

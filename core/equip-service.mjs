@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadEquipIndex, normalizeEquipName } from '../guide-studio/data/equip-lookup.mjs';
 import { renderCandidateListCard, renderEquipDetailCard } from './card-renderer.mjs';
+import {
+  buildCharTokens,
+  computeFuzzySimilarity,
+  isOrderedSubsequence,
+  stripConnectors,
+} from './fuzzy-match.mjs';
 
 const ICON_CDN = 'https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/';
 const UI_ICON_BASE = 'https://redbean.tech/images/';
@@ -100,6 +106,8 @@ export function createEquipService({ store }) {
           ...row,
           imgKey: iconKeyOf(row.img),
           normTitle: normalizeEquipName(row.title),
+          bareTitle: stripConnectors(row.title),
+          charTokens: buildCharTokens(row.title),
           normMeta: normalizeEquipName([seriesTag, row.baseType, row.part, TYPE_LABELS[row.type], dmgTag].filter(Boolean).join(' ')),
           displayTitle: dup && typeTag ? `${row.title}（${typeTag}）` : row.title,
         };
@@ -127,6 +135,8 @@ export function createEquipService({ store }) {
           img: key,
           imgKey: key,
           normTitle,
+          bareTitle: stripConnectors(eq.title),
+          charTokens: buildCharTokens(eq.title),
           normMeta: normalizeEquipName([eq.part, TYPE_LABELS[eq.type]].filter(Boolean).join(' ')),
           displayTitle: eq.title,
           skills: [],
@@ -197,20 +207,26 @@ export function createEquipService({ store }) {
 
     if (tokens.length === 1) {
       const q = tokens[0];
+      const qBare = stripConnectors(rawTokens[0]);
       const aliasTargetNorms = resolveAliasNorms(q, aliases);
       const scored = [];
       for (const item of catalog) {
         const pos = item.normTitle.indexOf(q);
         const isExact = item.normTitle === q;
         const isAliasHit = aliasTargetNorms.has(item.normTitle);
+        const isBareHit = pos < 0 && qBare.length >= 2 && (item.bareTitle || '').includes(qBare);
+        const isSubseqHit =
+          pos < 0 && !isBareHit && qBare.length >= 3 && isOrderedSubsequence(qBare, item.bareTitle || '');
         const isMetaHit = (item.normMeta || '').includes(q);
-        if (pos < 0 && !isAliasHit && !isMetaHit) continue;
+        if (pos < 0 && !isAliasHit && !isBareHit && !isSubseqHit && !isMetaHit) continue;
 
         scored.push({
           item,
           isExact: isExact ? 1 : 0,
-          isTitle: pos >= 0 ? 1 : 0,
           isAlias: isAliasHit ? 1 : 0,
+          isTitle: pos >= 0 ? 1 : 0,
+          isBare: isBareHit ? 1 : 0,
+          isSubseq: isSubseqHit ? 1 : 0,
           isPrefix: pos === 0 ? 1 : 0,
           len: item.normTitle.length,
           rarity: Number(item.rarity) || 0,
@@ -223,6 +239,8 @@ export function createEquipService({ store }) {
           b.isExact - a.isExact ||
           b.isAlias - a.isAlias ||
           b.isTitle - a.isTitle ||
+          b.isBare - a.isBare ||
+          b.isSubseq - a.isSubseq ||
           b.isPrefix - a.isPrefix ||
           a.len - b.len ||
           b.rarity - a.rarity ||
@@ -269,6 +287,49 @@ export function createEquipService({ store }) {
         b.id - a.id,
     );
 
+    return scored.slice(0, limit).map(s => s.item);
+  }
+
+  /**
+   * 错别字 / 同音字 / 模糊音 / 漏字近似候选推荐（当精确/子串搜索无结果时兜底触发）
+   */
+  function suggestFuzzyCandidates(rawQuery, { limit = 10 } = {}) {
+    const qTokens = buildCharTokens(rawQuery);
+    if (qTokens.length < 2) return [];
+
+    const catalog = getCatalog();
+    const aliases = store.get().aliases || {};
+    const aliasTokensList = Object.entries(aliases).map(([alias, targets]) => ({
+      tokens: buildCharTokens(alias),
+      targetNorms: new Set((Array.isArray(targets) ? targets : [targets]).map(normalizeEquipName)),
+    }));
+
+    const minScore = qTokens.length === 2 ? 0.76 : qTokens.length === 3 ? 0.66 : 0.60;
+    const scored = [];
+
+    for (const item of catalog) {
+      let best = computeFuzzySimilarity(qTokens, item.charTokens || []);
+      for (const al of aliasTokensList) {
+        if (al.targetNorms.has(item.normTitle) && al.tokens.length >= 2) {
+          const alSim = computeFuzzySimilarity(qTokens, al.tokens);
+          if (alSim > best) best = alSim;
+        }
+      }
+      if (best < minScore) continue;
+      scored.push({
+        item,
+        score: best,
+        rarity: Number(item.rarity) || 0,
+        lenDiff: Math.abs((item.charTokens?.length || 0) - qTokens.length),
+      });
+    }
+
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.lenDiff - b.lenDiff ||
+        b.rarity - a.rarity,
+    );
     return scored.slice(0, limit).map(s => s.item);
   }
 
@@ -432,8 +493,8 @@ export function createEquipService({ store }) {
     return { text: formatPlainDetailFallback(item), images: [] };
   }
 
-  function renderCandidateListReply(candidates) {
-    const png = renderCandidateListCard(candidates, { maxDisplay: 30 });
+  function renderCandidateListReply(candidates, { headerTitle = '装备查询' } = {}) {
+    const png = renderCandidateListCard(candidates, { maxDisplay: 30, headerTitle });
     if (png) {
       return {
         text: '',
@@ -441,7 +502,7 @@ export function createEquipService({ store }) {
       };
     }
     const lines = [
-      '装备查询',
+      headerTitle,
       ...candidates.map((c, i) => `${i + 1}. ${c.displayTitle || c.title}`),
       '输入编号查询对应装备，1分钟内有效',
       '* 单次查询最多显示30条',
@@ -453,6 +514,7 @@ export function createEquipService({ store }) {
     findExactItem,
     getPetChipMap,
     searchCandidates,
+    suggestFuzzyCandidates,
     renderDetailReply,
     renderCandidateListReply,
   };

@@ -234,10 +234,10 @@ function inferWeaponSubLabel(item) {
 /**
  * 渲染多结果「装备查询」深色编号卡片（最多 30 条）
  */
-export function renderCandidateListCard(candidates, { maxDisplay = 30 } = {}) {
+export function renderCandidateListCard(candidates, { maxDisplay = 30, headerTitle = '装备查询' } = {}) {
   const items = candidates.slice(0, maxDisplay);
   const twoCols = items.length > 12;
-  const W = twoCols ? 760 : 480;
+  const W = twoCols ? 760 : 520;
   const PAD_X = 34;
   const rows = twoCols ? Math.ceil(items.length / 2) : items.length;
   const ROW_H = 42;
@@ -252,15 +252,16 @@ export function renderCandidateListCard(candidates, { maxDisplay = 30 } = {}) {
     const x = PAD_X + col * (colW + 24);
     const y = HEADER_H + row * ROW_H + 26;
     const label = `${idx + 1}. ${item.displayTitle || item.title}`;
-    const maxChars = twoCols ? 14 : 18;
+    const maxChars = twoCols ? 14 : 19;
     const clipped = [...label].length > maxChars ? [...label].slice(0, maxChars - 1).join('') + '…' : label;
     return `<text x="${x}" y="${y}" fill="#61a8ff" font-family="${FONT_STACK}" font-size="24" font-weight="700">${escXml(clipped)}</text>`;
   });
 
+  const headerFontSize = [...headerTitle].length > 11 ? 24 : 30;
   const fy = HEADER_H + rows * ROW_H + 30;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="${W}" height="${H}" rx="18" fill="#21232a"/>
-  <text x="${PAD_X}" y="54" fill="#f3f5f9" font-family="${FONT_STACK}" font-size="30" font-weight="800">装备查询</text>
+  <text x="${PAD_X}" y="54" fill="#f3f5f9" font-family="${FONT_STACK}" font-size="${headerFontSize}" font-weight="800">${escXml(headerTitle)}</text>
   ${itemEls.join('\n  ')}
   <text x="${PAD_X}" y="${fy}" fill="#e2b361" font-family="${FONT_STACK}" font-size="21" font-weight="700">输入编号查询对应装备，1分钟内有效</text>
   <text x="${W - PAD_X}" y="${fy + 34}" text-anchor="end" fill="#cca052" font-family="${FONT_STACK}" font-size="19" font-weight="600">* 单次查询最多显示${maxDisplay}条</text>

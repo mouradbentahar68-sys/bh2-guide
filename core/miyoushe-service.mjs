@@ -30,6 +30,7 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
     getGuidePost,
     getGuideImage,
   };
+  let lastBetaForceAt = 0;
 
   async function resolveImagePayload(url, size = 'qq') {
     if (!url) return null;
@@ -150,9 +151,77 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
     };
   }
 
+  /**
+   * 查询先遣服（测试服）装备更新一图流速览（@_红豆_），支持按版本号（如 13.5 / 13.5Beta1）或留空取最新一期
+   */
+  async function getBetaPost(rawQuery = '', { force = false, maxImages = 4 } = {}) {
+    const q = String(rawQuery || '').trim();
+    const verMatch = q.match(/(\d{1,2}\.\d{1,2})/);
+    const ver = verMatch ? verMatch[1] : '';
+    const stageMatch = q.match(/(?:beta|b)\s*(\d+)/i);
+    const betaStage = stageMatch ? stageMatch[1] : '';
+
+    const pickHit = posts => {
+      if (!posts.length) return null;
+      if (!ver) return posts[0];
+      const verRe = new RegExp(`(?:^|[^0-9.])${ver.replace('.', '\\.')}(?![0-9])`);
+      let hits = posts.filter(p => verRe.test(String(p.title || '')));
+      if (betaStage && hits.length > 0) {
+        const stageRe = new RegExp(`beta\\s*${betaStage}(?!\\d)`, 'i');
+        const stageHits = hits.filter(p => stageRe.test(String(p.title || '')));
+        if (stageHits.length > 0) hits = stageHits;
+      }
+      return hits[0] || null;
+    };
+
+    let list = await api.getGuideList(force);
+    let posts = (list.sections || []).find(s => s.key === 'beta')?.posts || [];
+    let hit = pickHit(posts);
+
+    // 若查询某个刚发布的新版本号但本地缓存尚未收录，自动限频重拉一次（5 分钟最多 1 次）
+    if (!hit && !force && Date.now() - lastBetaForceAt > 5 * 60_000) {
+      lastBetaForceAt = Date.now();
+      try {
+        list = await api.getGuideList(true);
+        posts = (list.sections || []).find(s => s.key === 'beta')?.posts || [];
+        hit = pickHit(posts);
+      } catch {}
+    }
+
+    if (!hit) {
+      const availableVersions = [
+        ...new Set(
+          posts
+            .map(p => String(p.title || '').match(/(\d{1,2}\.\d{1,2})/)?.[1])
+            .filter(Boolean),
+        ),
+      ];
+      return {
+        mode: 'miss',
+        query: q || '最新',
+        availableVersions,
+      };
+    }
+
+    let post = await api.getGuidePost(hit.id, force);
+    if (!force && post?.title && hit.title && post.title !== hit.title) {
+      post = await api.getGuidePost(hit.id, true);
+    }
+    const imageUrls = (post.images || []).slice(0, maxImages);
+    const images = (await Promise.all(imageUrls.map(u => resolveImagePayload(u, 'qq')))).filter(Boolean);
+    return {
+      mode: 'detail',
+      title: post.title,
+      author: post.author || '_红豆_',
+      url: post.url,
+      images,
+    };
+  }
+
   return {
     getConstellationBuild,
     getTopicPost,
     getReviews,
+    getBetaPost,
   };
 }

@@ -28,6 +28,14 @@ function createMockMiyoushe() {
             { key: 'link', label: '使魔 link 搭配', posts: [{ id: '103', title: '【年更系列】使魔link搭配一览表' }] },
             { key: 'mow', label: '割草搭配', posts: [{ id: '104', title: '【割草搭配】一图流内容解析' }] },
             { key: 'trash', label: '垃圾屋推荐表', posts: [{ id: '106', title: '【13.5版本】 垃圾屋推荐兑换表' }] },
+            {
+              key: 'beta',
+              label: '先遣服装备速览',
+              posts: [
+                { id: '107', title: '11月6日 先遣服13.5Beta1 装备更新一图流速览' },
+                { id: '108', title: '9月4日 先遣服13.4Beta1 装备更新一图流速览' },
+              ],
+            },
             { key: 'review', label: '装备测评', posts: [{ id: '105', title: '【塞可的注视·测评】战未来' }] },
           ],
         };
@@ -93,6 +101,7 @@ test('核心公开指令：群指令菜单（隐藏刷新攻略）、12星灵、
   assert.equal(await assistant.handleMessage('刚去垃圾屋逛了一圈'), null);
   assert.equal(await assistant.handleMessage('2'), null);
   assert.equal(await assistant.handleMessage('公主十连'), null);
+  assert.equal(await assistant.handleMessage('我今天打了13.5万分'), null);
 
   // 2. 「群指令」不展示管理员专用的「刷新攻略」
   const help = await assistant.handleMessage('群指令');
@@ -101,14 +110,17 @@ test('核心公开指令：群指令菜单（隐藏刷新攻略）、12星灵、
   assert.match(help.text, /垃圾屋/);
   assert.doesNotMatch(help.text, /刷新攻略/);
 
-  // 3. 12 星灵、节奏榜、使魔link、割草搭配、垃圾屋 均直接返回纯图
-  for (const cmd of ['处女配装', '水瓶配装', '星灵节奏榜', '使魔link', '割草搭配', '垃圾屋']) {
+  // 3. 12 星灵、节奏榜、使魔link、割草搭配、垃圾屋、先遣服版本（查询13.5 / 测试服）均直接返回纯图
+  for (const cmd of ['处女配装', '水瓶配装', '星灵节奏榜', '使魔link', '割草搭配', '垃圾屋', '查询13.5', '查询13.5Beta1', '先遣服', '测试服']) {
     const res = await assistant.handleMessage(cmd);
     assert.ok(res, `应响应指令 ${cmd}`);
     assert.equal(res.text, '');
     assert.equal(res.images.length, 1);
     assert.ok(res.images[0].base64);
   }
+
+  const betaMiss = await assistant.handleMessage('查询19.9');
+  assert.match(betaMiss.text, /暂未查到 19\.9.*13\.5/);
 
   const review = await assistant.handleMessage('最新测评');
   assert.match(review.text, /塞可的注视/);
@@ -466,38 +478,70 @@ test('图鉴增强（装备卡直出、多条件组合搜、查询UP）与群管
     assert.ok(petUpReply);
     assert.ok(petUpReply.images.length === 1 || /使魔祈愿/.test(petUpReply.text));
 
-    // 4. 入群欢迎 / 退群信息 / 踢人信息 模板展开（支持真实 $at 段）
-    await assistant.handleMessage('设置入群欢迎 欢迎$at($qq)加入，$name请看群公告~', adminCtx);
+    // 3b. 漏字跳字直接命中（如「莱茵清算」→「莱茵的清算」），错别字/同音字触发「猜你想找」候选并支持发编号选卡
+    const skipDe = await assistant.handleMessage('查询装备 莱茵清算', userCtx);
+    assert.ok(skipDe && skipDe.images.length === 1);
+
+    const typoHint = await assistant.handleMessage('装备查询 红豆年膏汤', userCtx);
+    assert.ok(typoHint && typoHint.images.length === 1);
+    const pickTypo1 = await assistant.handleMessage('1', userCtx);
+    assert.ok(pickTypo1 && pickTypo1.images.length === 1);
+
+    const homophoneHint = await assistant.handleMessage('查询装备 莱因', userCtx);
+    assert.ok(homophoneHint && homophoneHint.images.length === 1);
+
+    // 单韵母音节（e/a/o）2字短词同音前缀（如「月娥」→「月蛾蜕魂」）+ 漏虚词叠加同音（如「莱因清算」→「莱茵的清算」）
+    const singleVowelHomophone = await assistant.handleMessage('查询装备月娥', userCtx);
+    assert.ok(singleVowelHomophone && singleVowelHomophone.images.length === 1);
+
+    const skipDeHomophone = await assistant.handleMessage('查询装备莱因清算', userCtx);
+    assert.ok(skipDeHomophone && skipDeHomophone.images.length === 1);
+
+    const upTypo = await assistant.handleMessage('查询up 魔法红保石', userCtx);
+    assert.match(upTypo.text, /你是不是要找.*魔法红宝石/);
+
+    // 4. 入群欢迎 / 自己退群（默认开启） / 管理员踢人（默认开启 + 区分 operatorId=0 伪踢人事件）
+    const defaultLeave = assistant.handleGroupNotice({
+      noticeType: 'group_decrease',
+      subType: 'kick', // 模拟部分协议端对主动退群发 sub_type=kick 但 operatorId=0
+      groupId: '8001',
+      userId: '10002',
+      userName: '测试退群玩家',
+      operatorId: '0',
+    });
+    assert.equal(defaultLeave.text, '测试退群玩家(10002)退群了，真的太逊了！');
+
+    await assistant.handleMessage('设置入群欢迎 $at($qq)欢迎加入测试社团，进群请改群备注~', adminCtx);
     const welcome = assistant.handleGroupNotice({
       noticeType: 'group_increase',
       groupId: '8001',
-      userId: '3005',
-      userName: '新团员',
+      userId: '10003',
+      userName: '测试萌新',
     });
-    assert.equal(welcome.text, '欢迎@3005(3005)加入，新团员请看群公告~');
-    assert.ok(welcome.segments.some(s => s.type === 'at' && s.data.qq === '3005'));
-
-    await assistant.handleMessage('设置退群信息 $name($qq)离开了本群', adminCtx);
-    const leave = assistant.handleGroupNotice({
-      noticeType: 'group_decrease',
-      subType: 'leave',
-      groupId: '8001',
-      userId: '3005',
-      userName: '新团员',
-    });
-    assert.equal(leave.text, '新团员(3005)离开了本群');
+    assert.equal(welcome.text, '@测试萌新(10003)欢迎加入测试社团，进群请改群备注~');
+    assert.ok(welcome.segments.some(s => s.type === 'at' && s.data.qq === '10003' && s.data.name === '测试萌新'));
 
     await assistant.handleMessage('设置踢人信息 $name($qq)被$at移出群聊', adminCtx);
     const kick = assistant.handleGroupNotice({
       noticeType: 'group_decrease',
       subType: 'kick',
       groupId: '8001',
-      userId: '3005',
-      userName: '新团员',
+      userId: '10004',
+      userName: '测试被踢玩家',
       operatorId: '1001',
-      operatorName: '管理员A',
+      operatorName: '社团管理员',
     });
-    assert.ok(kick.segments.some(s => s.type === 'at' && s.data.qq === '1001'));
+    assert.equal(kick.text, '测试被踢玩家(10004)被@社团管理员移出群聊');
+    assert.ok(kick.segments.some(s => s.type === 'at' && s.data.qq === '1001' && s.data.name === '社团管理员'));
+
+    const previewWelcome = await assistant.handleMessage('测试入群欢迎', { ...adminCtx, senderName: '群主A' });
+    assert.match(previewWelcome.text, /@群主A\(1001\)欢迎加入测试社团/);
+
+    await assistant.handleMessage('关闭退群信息', adminCtx);
+    assert.equal(
+      assistant.handleGroupNotice({ noticeType: 'group_decrease', subType: 'leave', groupId: '8001', userId: '3005', userName: '路人' }),
+      null,
+    );
 
     // 5. 禁言 / 闭嘴 / 禁言我 与 开关
     const selfBan = await assistant.handleMessage('禁言我', userCtx);

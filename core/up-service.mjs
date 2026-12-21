@@ -147,14 +147,15 @@ export function createUpService({
     }
 
     if (records.length === 0) {
-      const suggestions = equipService
-        ? equipService
-            .searchCandidates(q, { limit: 6 })
-            .map(item => item.title)
-            .filter(t => normalizeEquipName(t) !== normTarget)
-            .filter((v, i, a) => a.indexOf(v) === i)
-        : [];
-      const hint = suggestions.length > 0 ? `\n相近装备：${suggestions.join('、')}` : '';
+      let candidates = equipService ? equipService.searchCandidates(q, { limit: 6 }) : [];
+      if (candidates.length === 0 && equipService?.suggestFuzzyCandidates) {
+        candidates = equipService.suggestFuzzyCandidates(q, { limit: 6 });
+      }
+      const suggestions = candidates
+        .map(item => item.title)
+        .filter(t => normalizeEquipName(t) !== normTarget)
+        .filter((v, i, a) => a.indexOf(v) === i);
+      const hint = suggestions.length > 0 ? `\n你是不是要找：${suggestions.join('、')}` : '';
       return {
         text: `未查到「${targetTitle}」的祈愿 UP 记录（仅收录公主/魔女/魔法少女/使魔祈愿池）。${hint}`,
         images: [],

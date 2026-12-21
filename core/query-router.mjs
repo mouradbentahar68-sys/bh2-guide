@@ -114,6 +114,7 @@ export function createAssistant(options = {}) {
       '【群指令一览】',
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
       '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 垃圾屋 / 最新测评',
+      '· 查询13.5 / 先遣服     —— 按版本号查测试服装备更新一图流',
       '· 装备卡 <全名>         —— 按全名直出装备图鉴卡（含觉醒立绘）',
       '· 查询装备 / 装备查询   —— 支持多词组合搜（如：查询装备 角色系 喷雾 希露）',
       '· 查询up <装备名>       —— 查神器与使魔历史祈愿 UP 时间',
@@ -161,20 +162,38 @@ export function createAssistant(options = {}) {
     return lines.join('\n');
   }
 
-  async function handleEquipCardDirect(rawName) {
+  function saveSelectionSession(candidates, context) {
+    const now = nowFn();
+    pruneExpiredSelections(now);
+    pendingSelections.set(sessionKeyOf(context), {
+      items: candidates,
+      expiresAt: now + SELECTION_TTL_MS,
+    });
+  }
+
+  async function handleEquipCardDirect(rawName, context) {
     const name = String(rawName || '').trim();
     if (!name) return normalizeReply('用法：装备卡 <装备全名>，例如：装备卡 莱茵的清算');
     const exact = equipService.findExactItem(name);
     if (exact) {
       return normalizeReply(await equipService.renderDetailReply(exact));
     }
-    const cands = equipService.searchCandidates(name, { limit: 6 });
+    const cands = equipService.searchCandidates(name, { limit: 10 });
     if (cands.length === 1) {
       return normalizeReply(await equipService.renderDetailReply(cands[0]));
     }
     if (cands.length > 1) {
-      const names = cands.map(c => c.displayTitle || c.title).join('、');
-      return normalizeReply(`未找到全名为「${name}」的装备。相近结果：${names}\n（可发「查询装备 ${name}」按编号选择）`);
+      saveSelectionSession(cands, context);
+      return normalizeReply(
+        equipService.renderCandidateListReply(cands, { headerTitle: `未找到全名「${name}」，相近结果` }),
+      );
+    }
+    const fuzzy = equipService.suggestFuzzyCandidates(name, { limit: 8 });
+    if (fuzzy.length > 0) {
+      saveSelectionSession(fuzzy, context);
+      return normalizeReply(
+        equipService.renderCandidateListReply(fuzzy, { headerTitle: `未找到「${name}」，猜你想找` }),
+      );
     }
     return normalizeReply(`未找到与「${name}」相关的装备。`);
   }
@@ -186,49 +205,121 @@ export function createAssistant(options = {}) {
     }
 
     const candidates = equipService.searchCandidates(keyword, { limit: 30 });
-    if (candidates.length === 0) {
-      return normalizeReply(`未找到与「${keyword}」匹配的装备。`);
-    }
     if (candidates.length === 1) {
       pendingSelections.delete(sessionKeyOf(context));
       return normalizeReply(await equipService.renderDetailReply(candidates[0]));
     }
+    if (candidates.length > 1) {
+      saveSelectionSession(candidates, context);
+      return normalizeReply(equipService.renderCandidateListReply(candidates));
+    }
 
-    const now = nowFn();
-    pruneExpiredSelections(now);
-    pendingSelections.set(sessionKeyOf(context), {
-      items: candidates,
-      expiresAt: now + SELECTION_TTL_MS,
-    });
-    return normalizeReply(equipService.renderCandidateListReply(candidates));
+    // 常规匹配为 0 时，启动错别字/同音字近似检索，返回提示列表并开启 1 分钟编号选卡
+    const fuzzy = equipService.suggestFuzzyCandidates(keyword, { limit: 10 });
+    if (fuzzy.length > 0) {
+      saveSelectionSession(fuzzy, context);
+      return normalizeReply(
+        equipService.renderCandidateListReply(fuzzy, { headerTitle: `未找到「${keyword}」，猜你想找` }),
+      );
+    }
+
+    return normalizeReply(`未找到与「${keyword}」匹配的装备。`);
   }
 
   function handleGroupAdminAndTools(rawBody, t, context) {
     const atUsers = Array.isArray(context.atUsers) ? context.atUsers : [];
 
-    // 1. 入群欢迎 / 退群信息 / 踢人信息 设置（保留原始空格与换行）
-    const welcomeMatch = rawBody.match(/^设置入群欢迎(?:\s+([\s\S]+))?$/);
+    // 1. 入群欢迎 / 退群信息 / 踢人信息 设置、关闭、查看与预览测试
+    if (/^(?:群通知设置|查看迎新|查看入群欢迎|查看退群信息)$/.test(t)) {
+      return normalizeReply(groupAdmin.formatNoticeSettingsSummary(context.groupId));
+    }
+
+    if (/^关闭(?:入群欢迎|入群提醒)$/.test(t)) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可修改入群欢迎。');
+      groupAdmin.updateGroupConfig(context.groupId, { welcomeEnabled: false });
+      return normalizeReply('已关闭本群入群欢迎。');
+    }
+
+    if (/^关闭(?:退群信息|退群提醒)$/.test(t)) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可修改退群信息。');
+      groupAdmin.updateGroupConfig(context.groupId, { leaveEnabled: false });
+      return normalizeReply('已关闭本群退群提醒。');
+    }
+
+    if (/^关闭(?:踢人信息|踢人提醒)$/.test(t)) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可修改踢人信息。');
+      groupAdmin.updateGroupConfig(context.groupId, { kickEnabled: false });
+      return normalizeReply('已关闭本群踢人提醒。');
+    }
+
+    const welcomeMatch = rawBody.match(/^设置(?:入群欢迎|入群提醒|欢迎词)(?:\s+([\s\S]+))?$/);
     if (welcomeMatch) {
       if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置入群欢迎。');
       const tpl = (welcomeMatch[1] || '').trim();
-      groupAdmin.updateGroupConfig(context.groupId, { welcomeTemplate: tpl });
-      return normalizeReply(tpl ? `已设置本群入群欢迎：${tpl}` : '已关闭本群入群欢迎。');
+      if (!tpl) {
+        groupAdmin.updateGroupConfig(context.groupId, { welcomeEnabled: false });
+        return normalizeReply('已关闭本群入群欢迎。');
+      }
+      groupAdmin.updateGroupConfig(context.groupId, { welcomeEnabled: true, welcomeTemplate: tpl });
+      return normalizeReply(`已更新本群入群欢迎（可发「测试入群欢迎」预览效果）。`);
     }
 
-    const leaveMatch = rawBody.match(/^设置退群信息(?:\s+([\s\S]+))?$/);
+    const leaveMatch = rawBody.match(/^设置(?:退群信息|退群提醒|退群词)(?:\s+([\s\S]+))?$/);
     if (leaveMatch) {
       if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置退群信息。');
       const tpl = (leaveMatch[1] || '').trim();
-      groupAdmin.updateGroupConfig(context.groupId, { leaveTemplate: tpl });
-      return normalizeReply(tpl ? `已设置本群退群提示：${tpl}` : '已关闭本群退群提示。');
+      if (!tpl) {
+        groupAdmin.updateGroupConfig(context.groupId, { leaveEnabled: false });
+        return normalizeReply('已关闭本群退群提醒。');
+      }
+      groupAdmin.updateGroupConfig(context.groupId, { leaveEnabled: true, leaveTemplate: tpl });
+      return normalizeReply(`已更新本群退群提醒：${tpl}`);
     }
 
-    const kickMatch = rawBody.match(/^设置踢人信息(?:\s+([\s\S]+))?$/);
+    const kickMatch = rawBody.match(/^设置(?:踢人信息|踢人提醒|踢人词)(?:\s+([\s\S]+))?$/);
     if (kickMatch) {
       if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可设置踢人信息。');
       const tpl = (kickMatch[1] || '').trim();
-      groupAdmin.updateGroupConfig(context.groupId, { kickTemplate: tpl });
-      return normalizeReply(tpl ? `已设置本群踢人提示：${tpl}` : '已关闭本群踢人提示。');
+      if (!tpl) {
+        groupAdmin.updateGroupConfig(context.groupId, { kickEnabled: false });
+        return normalizeReply('已关闭本群踢人提醒。');
+      }
+      groupAdmin.updateGroupConfig(context.groupId, { kickEnabled: true, kickTemplate: tpl });
+      return normalizeReply(`已更新本群踢人提醒：${tpl}`);
+    }
+
+    const testNoticeMatch = t.match(/^测试(入群欢迎|退群信息|踢人信息)$/);
+    if (testNoticeMatch) {
+      if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可执行通知预览。');
+      const kind = testNoticeMatch[1];
+      const sampleQq = String(context.userId || '10001');
+      const sampleName = String(context.senderName || '测试萌新');
+      if (kind === '入群欢迎') {
+        const rep = groupAdmin.buildMemberIncreaseReply({
+          groupId: context.groupId,
+          userId: sampleQq,
+          userName: sampleName,
+        });
+        return normalizeReply(rep || '本群尚未开启入群欢迎，请先发送：设置入群欢迎 <欢迎文案>');
+      }
+      if (kind === '退群信息') {
+        const rep = groupAdmin.buildMemberDecreaseReply({
+          groupId: context.groupId,
+          subType: 'leave',
+          userId: sampleQq,
+          userName: sampleName,
+        });
+        return normalizeReply(rep || '本群当前已关闭退群提醒。');
+      }
+      const rep = groupAdmin.buildMemberDecreaseReply({
+        groupId: context.groupId,
+        subType: 'kick',
+        userId: '10002',
+        userName: '测试成员',
+        operatorId: sampleQq,
+        operatorName: sampleName,
+      });
+      return normalizeReply(rep || '本群当前已关闭踢人提醒。');
     }
 
     // 2. 功能开关（启用/禁用禁言、启用/禁用抽签）
@@ -661,7 +752,7 @@ export function createAssistant(options = {}) {
     // 6. 图鉴系列指令：装备卡 <全名> / 查询装备|装备查询 <关键词或多条件> / 查询up|up查询 <装备名>
     const cardMatch = t.match(/^装备卡\s*(.+)$/);
     if (cardMatch) {
-      return handleEquipCardDirect(cardMatch[1]);
+      return handleEquipCardDirect(cardMatch[1], context);
     }
 
     const equipMatch = t.match(/^(?:查询装备|装备查询)(?:\s*(.*))$/);
@@ -699,6 +790,13 @@ export function createAssistant(options = {}) {
     const reviewMatch = t.match(/^(?:最新测评|装备测评)(?:\s+(.+))?$/) || t.match(/^测评\s+(.+)$/);
     if (reviewMatch) {
       return normalizeReply(await guideService.formatReviewReply((reviewMatch[1] || '').trim()));
+    }
+    const betaMatch =
+      t.match(/^查询\s*(\d{1,2}\.\d{1,2}(?:\s*(?:beta|b)\s*\d+)?)(?:\s*(?:测试服|先遣服|版本|速览|一图流))?$/i) ||
+      t.match(/^(?:查询)?\s*(?:测试服|先遣服)\s*(\d{1,2}\.\d{1,2}(?:\s*(?:beta|b)\s*\d+)?)?(?:\s*(?:速览|一图流))?$/i) ||
+      t.match(/^(\d{1,2}\.\d{1,2}(?:\s*(?:beta|b)\s*\d+)?)\s*(?:测试服|先遣服)(?:\s*(?:速览|一图流))?$/i);
+    if (betaMatch) {
+      return normalizeReply(await guideService.formatBetaReply((betaMatch[1] || '').trim()));
     }
 
     // 9. 12 星灵配装图

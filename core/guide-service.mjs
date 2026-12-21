@@ -142,10 +142,41 @@ export function createGuideService({ store, miyousheService }) {
     }
   }
 
+  async function formatBetaReply(rawQuery = '', { force = false } = {}) {
+    const q = String(rawQuery || '').trim();
+    for (const key of [q ? `查询${q}` : '', q ? `${q}测试服` : '', q ? `${q}先遣服` : '', !q ? '测试服' : '', !q ? '先遣服' : ''].filter(Boolean)) {
+      const custom = matchCustomCommand(key);
+      if (custom) return custom;
+    }
+
+    if (!miyousheService?.getBetaPost) {
+      return { text: '当前未启用米游社先遣服攻略源。', images: [] };
+    }
+    try {
+      const res = await miyousheService.getBetaPost(q, { force });
+      if (!res || res.mode === 'miss') {
+        const vers = res?.availableVersions?.length
+          ? `（当前已收录版本：${res.availableVersions.slice(0, 6).join('、')}）`
+          : '';
+        return {
+          text: `暂未查到 ${q || '当期'} 版本的先遣服装备速览图${vers}。`,
+          images: [],
+        };
+      }
+      if (res.images?.length) {
+        return { text: '', images: res.images };
+      }
+      return { text: `${res.title}\n${res.url}`, images: [] };
+    } catch (err) {
+      return { text: `获取先遣服速览失败（${err.message || '网络异常'}），请稍后再试。`, images: [] };
+    }
+  }
+
   return {
     matchCustomCommand,
     formatBuildReply,
     formatMiyousheTopicReply,
     formatReviewReply,
+    formatBetaReply,
   };
 }

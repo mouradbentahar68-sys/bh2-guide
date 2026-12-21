@@ -16,7 +16,9 @@ const AUTHOR_UID = cfg.miyousheAuthorUid;
 const AUTHOR_NAME = cfg.miyousheAuthorName;
 const TRASH_UID = cfg.miyousheTrashUid;
 const TRASH_NAME = cfg.miyousheTrashName;
-const ALLOWED_UIDS = new Set([AUTHOR_UID, TRASH_UID].filter(Boolean));
+const BETA_UID = cfg.miyousheBetaUid;
+const BETA_NAME = cfg.miyousheBetaName;
+const ALLOWED_UIDS = new Set([AUTHOR_UID, TRASH_UID, BETA_UID].filter(Boolean));
 const API = 'https://bbs-api.miyoushe.com';
 const IMG_HOST = 'upload-bbs.miyoushe.com';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0', Referer: 'https://www.miyoushe.com/' };
@@ -33,6 +35,7 @@ const LATEST_ONLY = [
   { key: 'mow', label: '割草搭配', re: /割草/, search: '割草搭配' },
 ];
 const REVIEW_RE = /测评|圣痕/;
+const BETA_EQUIP_RE = /(?:先遣服|测试服).*(?:装备|更新|速览|一图流)|beta\d*\s*(?:装备|更新|速览|一图流)/i;
 
 let cacheDir;
 let listMem = null;
@@ -74,7 +77,7 @@ function summary(entry) {
   };
 }
 
-function buildList(entries, trashEntry = null) {
+function buildList(entries, trashEntry = null, betaEntries = []) {
   const posts = entries
     .filter(e => String(e.post.uid) === AUTHOR_UID)
     .sort((a, b) => b.post.created_at - a.post.created_at);
@@ -88,6 +91,9 @@ function buildList(entries, trashEntry = null) {
   }
   if (trashEntry) {
     sections.push({ key: 'trash', label: '垃圾屋推荐表', posts: [summary(trashEntry)] });
+  }
+  if (betaEntries.length) {
+    sections.push({ key: 'beta', label: '先遣服装备速览', posts: betaEntries.map(summary) });
   }
   const reviews = posts.filter(e => REVIEW_RE.test(e.post.subject) && e.post.created_at >= since);
   if (reviews.length) sections.push({ key: 'review', label: '装备测评', posts: reviews.map(summary) });
@@ -104,9 +110,10 @@ function buildList(entries, trashEntry = null) {
 
 export async function getGuideList(force = false) {
   const file = path.join(cacheDir, 'list.json');
-  if (!force && listMem && Date.now() - listMem.fetchedAt < LIST_TTL) return listMem;
+  const hasBeta = doc => !BETA_UID || (doc?.sections || []).some(s => s.key === 'beta');
+  if (!force && listMem && Date.now() - listMem.fetchedAt < LIST_TTL && hasBeta(listMem)) return listMem;
   const cached = force ? null : await readCache(file, LIST_TTL);
-  if (cached?.fresh) return (listMem = cached.data);
+  if (cached?.fresh && hasBeta(cached.data)) return (listMem = cached.data);
   try {
     // 一页 50 帖覆盖一年多，足够找到每类最新一期
     const data = await getJson(`${API}/post/wapi/userPost?uid=${AUTHOR_UID}&size=50`);
@@ -133,7 +140,18 @@ export async function getGuideList(force = false) {
         console.error('guides trash:', err.message);
       }
     }
-    listMem = buildList(entries, trashEntry);
+    let betaEntries = [];
+    if (BETA_UID) {
+      try {
+        const betaData = await getJson(`${API}/post/wapi/userPost?uid=${BETA_UID}&size=40`);
+        betaEntries = (betaData.list || [])
+          .filter(e => String(e.post.uid) === BETA_UID && BETA_EQUIP_RE.test(e.post.subject))
+          .sort((a, b) => b.post.created_at - a.post.created_at);
+      } catch (err) {
+        console.error('guides beta:', err.message);
+      }
+    }
+    listMem = buildList(entries, trashEntry, betaEntries);
     await writeCache(file, listMem);
     return listMem;
   } catch (err) {
@@ -152,7 +170,11 @@ export async function getGuidePost(id, force = false) {
     const data = await getJson(`${API}/post/wapi/getPostFull?post_id=${id}`);
     const p = data.post.post;
     if (!ALLOWED_UIDS.has(String(p.uid))) throw Object.assign(new Error('not allowed'), { status: 404 });
-    const postAuthor = String(p.uid) === TRASH_UID ? (data.post.user?.nickname || TRASH_NAME) : AUTHOR_NAME;
+    const uidStr = String(p.uid);
+    const postAuthor =
+      uidStr === TRASH_UID ? (data.post.user?.nickname || TRASH_NAME)
+      : uidStr === BETA_UID ? (data.post.user?.nickname || BETA_NAME)
+      : AUTHOR_NAME;
     let ops = [];
     try {
       ops = JSON.parse(p.structured_content || '[]');
@@ -230,10 +252,31 @@ async function cacheImage(src, size) {
     }
   }
 
-  const res = await fetch(`${url.origin}${url.pathname}${variant ? `?x-oss-process=${variant}` : ''}`, {
+  let res = await fetch(`${url.origin}${url.pathname}${variant ? `?x-oss-process=${variant}` : ''}`, {
     headers: HEADERS,
     signal: AbortSignal.timeout(15000),
   });
+  // 超长一图流若超过阿里云 OSS 单边像素缩放上限，自动回退下载原图
+  if (!res.ok && variant) {
+    const origFile = cacheFileForVariant(url, '');
+    res = await fetch(`${url.origin}${url.pathname}`, {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return null;
+    const origBuf = Buffer.from(await res.arrayBuffer());
+    const targetFile = origFile || file;
+    await fs.mkdir(path.dirname(targetFile), { recursive: true });
+    await fs.writeFile(targetFile, origBuf);
+    if (size === 'qq' && process.platform === 'darwin' && !targetFile.endsWith('.jpg')) {
+      try {
+        await run('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '92', targetFile, '--out', file], { timeout: 15000 });
+        await fs.access(file);
+        return file;
+      } catch {}
+    }
+    return targetFile;
+  }
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
   await fs.mkdir(path.dirname(file), { recursive: true });
