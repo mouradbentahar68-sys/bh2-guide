@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { normalizeEquipName } from '../guide-studio/data/equip-lookup.mjs';
+import { CONSTELLATIONS, normalizeConstellation } from './miyoushe-service.mjs';
 
 function matchesKeyword(queryNorm, candidates = []) {
   for (const raw of candidates) {
@@ -13,34 +16,36 @@ function sourceBadge(source) {
   return source === 'guild' ? '[社团私有]' : '[公共攻略]';
 }
 
-export function createGuideService({ store, equipService }) {
-  function findBuilds(rawQuery) {
+const MIME_BY_EXT = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+};
+
+function readLocalImagePayload(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return null;
+  const ext = path.extname(filePath).toLowerCase();
+  const buf = fs.readFileSync(filePath);
+  return {
+    mime: MIME_BY_EXT[ext] || 'image/png',
+    base64: buf.toString('base64'),
+    localPath: filePath,
+  };
+}
+
+export function createGuideService({ store, equipService, miyousheService }) {
+  function findBuilds(rawQuery, { source } = {}) {
     const data = store.get();
+    const pool = source ? data.builds.filter(b => b._source === source) : data.builds;
     const q = normalizeEquipName(rawQuery);
-    if (!q) return data.builds;
-    return data.builds.filter(b =>
+    if (!q) return pool;
+    return pool.filter(b =>
       matchesKeyword(q, [b.id, b.title, ...(b.keywords || [])])
     );
   }
 
-  function formatBuildReply(rawQuery) {
-    const data = store.get();
-    const q = String(rawQuery || '').trim();
-    if (!q) {
-      if (!data.builds.length) return '当前暂无收录的体系配装。';
-      const list = data.builds
-        .map(b => `· ${b.title} ${sourceBadge(b._source)}（发「/配装 ${b.keywords?.[0] || b.id}」查看）`)
-        .join('\n');
-      return `当前可查配装列表：\n${list}`;
-    }
-
-    const hits = findBuilds(q);
-    if (!hits.length) {
-      const available = data.builds.map(b => b.keywords?.[0] || b.title).join('、');
-      return `暂未收录「${q}」的配装表。目前已收录：${available || '无'}。`;
-    }
-
-    const build = hits[0]; // guild-data 配装在 loader 中已排在前面，且同 id 已覆盖公共版
+  function formatStructuredBuild(build) {
     const lines = [];
     lines.push(`【${build.title}】${build.version ? `(${build.version}) ` : ''}${sourceBadge(build._source)}`);
     if (build.summary) lines.push(build.summary);
@@ -75,19 +80,147 @@ export function createGuideService({ store, equipService }) {
       }
     }
 
-    lines.push('（缺装备可发「/替代 装备名」查平民下位替代）');
-    return lines.join('\n');
+    if (build.alternatives?.length) {
+      const examples = build.alternatives
+        .slice(0, 3)
+        .map(a => `${a.aliases?.[0] || a.target}替代`)
+        .join('、');
+      lines.push(`💡 缺限定可发：${examples}`);
+    }
+
+    const images = [];
+    if (build._imageFile) {
+      const img = readLocalImagePayload(build._imageFile);
+      if (img) images.push(img);
+    }
+    return { text: lines.join('\n'), images };
+  }
+
+  async function formatBuildReply(rawQuery, { force = false } = {}) {
+    const data = store.get();
+    const q = String(rawQuery || '').trim();
+    if (!q) {
+      const lines = [
+        '【可查配装一览】（直接发「水瓶配装」「处女配装」即可，无需加 /）',
+        `· 十二星灵（泥头车最新配装图）：${CONSTELLATIONS.map(s => `${s}配装`).join('、')}`,
+      ];
+      const guildBuilds = data.builds.filter(b => b._source === 'guild');
+      if (guildBuilds.length) {
+        const names = guildBuilds.map(b => `${b.keywords?.[0] || b.title}配装 [社团私有]`).join('、');
+        lines.push(`· 本社团特调配装（优先覆盖公开图）：${names}`);
+      }
+      lines.push('· 其他专题：节奏榜、使魔link、割草搭配、祈愿解析、垃圾屋、万神屋');
+      return { text: lines.join('\n'), images: [] };
+    }
+
+    // 1. 社团私有配装最高优先级（包括 JSON 特调或 guild-data/builds/<星灵>.png 图片覆盖）
+    const guildHits = findBuilds(q, { source: 'guild' });
+    if (guildHits.length > 0) {
+      return formatStructuredBuild(guildHits[0]);
+    }
+
+    // 2. 公开 12 星灵配装：优先调用米游社「攻略组崩崩泥头车」最新一期星灵配装图
+    const starName = normalizeConstellation(q);
+    if (starName && miyousheService) {
+      try {
+        const remote = await miyousheService.getConstellationBuild(starName, { force });
+        if (remote) {
+          const lines = [
+            `【空想星灵·${remote.star}】${remote.groupName ? `${remote.groupName} · ` : ''}${remote.title} [公共攻略]`,
+            `来源：米游社 @${remote.author}（${remote.url}）`,
+          ];
+          // 若本地公开库同时收录了该星灵的下位替代提示，一并附上指引
+          const publicSupp = findBuilds(starName, { source: 'public' })[0];
+          if (publicSupp?.alternatives?.length) {
+            const altTips = publicSupp.alternatives
+              .slice(0, 3)
+              .map(a => `${a.aliases?.[0] || a.target}替代`)
+              .join('、');
+            lines.push(`💡 缺装备可发：${altTips}`);
+          }
+          return { text: lines.join('\n'), images: remote.images };
+        }
+      } catch {
+        // 米游社离线或未命中缓存时自动降级到本地 JSON
+      }
+    }
+
+    // 3. 本地公开 JSON 兜底
+    const publicHits = findBuilds(q, { source: 'public' });
+    if (publicHits.length > 0) {
+      return formatStructuredBuild(publicHits[0]);
+    }
+
+    return {
+      text: `暂未找到「${q}」的配装。可直接发 12 星灵配装（如：水瓶配装、处女配装、狮子配装）或发「配装表」查看完整列表。`,
+      images: [],
+    };
+  }
+
+  async function formatMiyousheTopicReply(sectionKey, { force = false } = {}) {
+    if (!miyousheService) {
+      return { text: '当前未启用米游社攻略源。', images: [] };
+    }
+    try {
+      const topic = await miyousheService.getTopicPost(sectionKey, { force });
+      if (!topic) {
+        if (sectionKey === 'wish') {
+          return { text: '当前版本周期内暂无新的「祈愿解析」帖（活动祈愿过期后会自动隐藏）。', images: [] };
+        }
+        return { text: `暂未获取到最新的专题攻略（${sectionKey}）。`, images: [] };
+      }
+      const extraNote = topic.totalImages > topic.images.length
+        ? `\n（原帖共 ${topic.totalImages} 张图，此处展示前 ${topic.images.length} 张，完整见原帖）`
+        : '';
+      return {
+        text: `【${topic.label}】${topic.title}\n来源：米游社 @${topic.author}（${topic.url}）${extraNote}`,
+        images: topic.images,
+      };
+    } catch (err) {
+      return { text: `拉取米游社攻略失败（${err.message || '网络异常'}），请稍后再试。`, images: [] };
+    }
+  }
+
+  async function formatReviewReply(keyword = '', { force = false } = {}) {
+    if (!miyousheService) {
+      return { text: '当前未启用米游社攻略源。', images: [] };
+    }
+    try {
+      const res = await miyousheService.getReviews(keyword, { force });
+      if (!res) return { text: '近期暂无新的装备测评帖。', images: [] };
+      if (res.mode === 'list') {
+        const list = res.posts
+          .map(p => `· ${p.title}（https://www.miyoushe.com/bh2/article/${p.id}）`)
+          .join('\n');
+        return {
+          text: `【近期装备测评 · @${res.author}】\n${list}\n（发「测评 关键词」可直接看单篇图，如：测评 塞可）`,
+          images: [],
+        };
+      }
+      if (res.mode === 'miss') {
+        const titles = res.posts.map(p => p.title).join('｜');
+        return {
+          text: `近期测评中未找到「${res.keyword}」。最近几期：${titles}`,
+          images: [],
+        };
+      }
+      return {
+        text: `${res.title}\n来源：米游社 @${res.author}（${res.url}）`,
+        images: res.images,
+      };
+    } catch (err) {
+      return { text: `拉取装备测评失败（${err.message || '网络异常'}）。`, images: [] };
+    }
   }
 
   function formatAlternativeReply(rawQuery) {
     const q = String(rawQuery || '').trim();
     if (!q) {
-      return '用法：/替代 <装备名或简称>，例如：/替代 黑天鹅、/替代 冰饮、/替代 金舞';
+      return '直接发「<装备名>替代」或「<装备名>下位」即可，例如：黑天鹅替代、冰饮下位、金舞替代';
     }
 
     const data = store.get();
     const qNorm = normalizeEquipName(q);
-    // 同时尝试解析装备标准全名，让输入任意别名都能命中下位替代条目
     const resolved = equipService ? equipService.lookup(q) : { ok: false };
     const resolvedTitleNorm = resolved.ok ? normalizeEquipName(resolved.equip.title) : '';
 
@@ -105,7 +238,7 @@ export function createGuideService({ store, equipService }) {
     }
 
     if (!matchedEntries.length) {
-      return `暂未收录「${q}」的专项下位替代记录。你可以先发「/查 ${q}」看它的技能机制，按同乘区（全伤/武器伤/易伤/载弹）找背包里的同类装备替补。`;
+      return `暂未收录「${q}」的专项下位替代记录。你可以发「查 ${q}」看它的技能词条，按同乘区（全伤/武器伤/易伤/载弹）找背包里的同类装备替补。`;
     }
 
     const lines = [`「${q}」下位替代参考：`];
@@ -139,7 +272,6 @@ export function createGuideService({ store, equipService }) {
         : `「${itemQuery}」不在当前万神屋优先推荐名单中（当前推荐：${items.join('、')}）。`;
     }
 
-    // 默认：垃圾屋（共鸣屋）
     const tiers = data.exchange?.tiers || [];
     if (!itemQuery) {
       const ver = data.exchange?.version ? ` (${data.exchange.version})` : '';
@@ -152,7 +284,7 @@ export function createGuideService({ store, equipService }) {
           lines.push(`  [${tier.group[0]}]：${gNames}`);
         }
       }
-      lines.push('（可发「/垃圾屋 装备名」单独查某件装备在几档）');
+      lines.push('（可发「垃圾屋 装备名」单独查某件装备在几档）');
       return lines.join('\n');
     }
 
@@ -183,7 +315,7 @@ export function createGuideService({ store, equipService }) {
     const data = store.get();
     const q = normalizeEquipName(rawQuery);
     if (!q) {
-      const list = data.mechanics.map(t => `· ${t.title}（发「/机制 ${t.id}」查看）`).join('\n');
+      const list = data.mechanics.map(t => `· ${t.title}（发「机制 ${t.id}」查看）`).join('\n');
       return `可查机制速查：\n${list}`;
     }
     const hit = data.mechanics.find(t =>
@@ -245,21 +377,21 @@ export function createGuideService({ store, equipService }) {
       if (s.lowBudget) lines.push(`   下位方案：${s.lowBudget}`);
     }
     if (current.stages?.length) {
-      lines.push('（发「/作业 关卡序号」如「/作业 3」可看单关详细注意）');
+      lines.push('（发「作业 关卡序号」如「作业 3」可看单关详细注意）');
     }
     return lines.join('\n');
   }
 
-  function matchQa(rawText) {
+  function matchQa(rawText, { exactOnly = false } = {}) {
     const q = normalizeEquipName(rawText);
     if (!q) return null;
     const data = store.get();
-    // loader 已经把 guild-data/qa.json 放在 data/faq.json 前面，确保私有问答优先命中
     for (const item of data.qa) {
       const keys = [...(item.keywords || []), item.question || ''];
       for (const kw of keys) {
         const k = normalizeEquipName(kw);
-        if (k && (q === k || q.includes(k))) {
+        if (!k) continue;
+        if (exactOnly ? q === k : (q === k || q.includes(k))) {
           return {
             ...item,
             formatted: `【${item.question}】${sourceBadge(item._source)}\n${item.answer}`,
@@ -271,7 +403,10 @@ export function createGuideService({ store, equipService }) {
   }
 
   return {
+    findBuilds,
     formatBuildReply,
+    formatMiyousheTopicReply,
+    formatReviewReply,
     formatAlternativeReply,
     formatShopReply,
     formatMechanicsReply,

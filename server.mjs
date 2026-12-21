@@ -154,8 +154,9 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         q = body.q || body.text || q;
       }
-      const reply = assistant.handleMessage(q, { mentioned: true, adapter: 'web' });
-      return sendJson(res, req, 200, { ok: true, query: q, reply });
+      const result = await assistant.handleMessage(q, { mentioned: false, adapter: 'web' });
+      const images = (result?.images || []).map(img => ({ mime: img.mime, url: img.url || '' }));
+      return sendJson(res, req, 200, { ok: true, query: q, reply: result?.text ?? null, images });
     }
 
     if (pathname === '/data/local-guides.json' && req.method === 'GET') {

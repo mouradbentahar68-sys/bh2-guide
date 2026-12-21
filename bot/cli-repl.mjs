@@ -3,20 +3,34 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { createAssistant } from '../core/query-router.mjs';
 
-export function startCliRepl({ assistant = createAssistant(), args = process.argv.slice(2) } = {}) {
-  // 单次查询模式：node bot/cli-repl.mjs "/查 水瓶β"
+function formatCliReply(reply) {
+  if (!reply) return '';
+  const lines = [];
+  if (reply.text) lines.push(reply.text);
+  if (reply.images?.length) {
+    for (let i = 0; i < reply.images.length; i++) {
+      const img = reply.images[i];
+      const loc = img.localPath || img.url || img.mime;
+      lines.push(`[图片 ${i + 1}/${reply.images.length}] ${loc}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export async function startCliRepl({ assistant = createAssistant(), args = process.argv.slice(2) } = {}) {
+  // 单次查询模式：node bot/cli-repl.mjs "水瓶配装"
   if (args.length > 0) {
     const input = args.join(' ').trim();
-    const reply = assistant.handleMessage(input, { mentioned: true, adapter: 'cli', userId: 'local-cli' });
-    console.log(reply || '（无匹配回复，可试试 /帮助）');
+    const reply = await assistant.handleMessage(input, { mentioned: false, adapter: 'cli', userId: 'local-cli' });
+    console.log(formatCliReply(reply) || '（无匹配回复，日常闲聊或搞事bot指令已自动忽略；可试试「攻略帮助」）');
     return;
   }
 
   const snap = assistant.store.get();
   console.log('==================================================');
-  console.log(' 崩坏学园2 攻略与群机器人 · 本地交互调试端 (CLI)');
-  console.log(` 社团私有库: ${snap.guild.mounted ? `已挂载 (${snap.guild.meta?.name || snap.guildDataDir})` : '未挂载 (仅公共攻略库)'}`);
-  console.log(' 输入 /帮助 查看指令，输入 exit 或 Ctrl+C 退出');
+  console.log(' 崩坏学园2 攻略与群机器人 · 本地交互调试端 (无前缀口令模式)');
+  console.log(` 社团私有库: ${snap.guild.mounted ? `已挂载 (${snap.guild.meta?.name || snap.guildDataDir})` : '未挂载 (使用泥头车与公共攻略库)'}`);
+  console.log(' 直接输入「水瓶配装」「处女配装」「节奏榜」「黑天鹅替代」「攻略帮助」，输入 exit 退出');
   console.log('==================================================');
 
   const rl = readline.createInterface({
@@ -26,7 +40,7 @@ export function startCliRepl({ assistant = createAssistant(), args = process.arg
   });
 
   rl.prompt();
-  rl.on('line', line => {
+  rl.on('line', async line => {
     const trimmed = line.trim();
     if (!trimmed) {
       rl.prompt();
@@ -36,16 +50,15 @@ export function startCliRepl({ assistant = createAssistant(), args = process.arg
       rl.close();
       return;
     }
-    const reply = assistant.handleMessage(trimmed, {
+    const reply = await assistant.handleMessage(trimmed, {
       mentioned: false,
-      allowPassiveQa: true,
       adapter: 'cli',
       userId: 'local-cli',
     });
     if (reply) {
-      console.log(`\n${reply}\n`);
+      console.log(`\n${formatCliReply(reply)}\n`);
     } else {
-      console.log('（未触发机器人回复；群指令请加 / 前缀，如 /帮助、/查 水瓶β）\n');
+      console.log('（未触发回复：普通群聊与搞事bot指令会自动静默；可输入「攻略帮助」看口令）\n');
     }
     rl.prompt();
   });
@@ -56,5 +69,5 @@ export function startCliRepl({ assistant = createAssistant(), args = process.arg
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  startCliRepl();
+  await startCliRepl();
 }

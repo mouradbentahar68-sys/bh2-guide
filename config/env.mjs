@@ -60,7 +60,7 @@ export function getConfig() {
     miyousheAuthorName: process.env.MIYOUSHE_AUTHOR_NAME || '攻略组崩崩泥头车',
     guildDataDir,
     botAdapter: (process.env.BOT_ADAPTER || 'cli').toLowerCase(),
-    botPrefix: process.env.BOT_PREFIX ?? '/',
+    botPrefix: process.env.BOT_PREFIX ?? '',
     botAllowedGroups: splitList(process.env.BOT_ALLOWED_GROUPS),
     botAdminUsers: splitList(process.env.BOT_ADMIN_USERS),
     onebotWsUrl: process.env.ONEBOT_WS_URL || 'ws://127.0.0.1:3001',

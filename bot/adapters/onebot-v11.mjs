@@ -1,6 +1,7 @@
 /**
  * OneBot v11 正向 WebSocket 适配器（零第三方依赖，使用 Node 内置 WebSocket）。
  * 兼容 NapCat / LLOneBot / Lagrange.OneBot 等主流 QQ 机器人客户端。
+ * 支持文本 + 本地缓存图片（base64://）混排发送，可直接把米游社防盗链图片发进群聊。
  */
 
 function unescapeCq(str) {
@@ -30,6 +31,26 @@ export function extractOneBotMessage(event) {
   const mentioned = Boolean(selfId && raw.includes(`[CQ:at,qq=${selfId}`));
   const text = unescapeCq(raw.replace(/\[CQ:[^\]]+\]/g, '')).trim();
   return { text, mentioned };
+}
+
+export function buildOneBotReplySegments(reply) {
+  if (!reply) return null;
+  const images = Array.isArray(reply.images) ? reply.images : [];
+  if (images.length === 0) {
+    return reply.text || null;
+  }
+
+  const segments = [];
+  for (const img of images) {
+    const file = img.base64 ? `base64://${img.base64}` : img.url;
+    if (file) {
+      segments.push({ type: 'image', data: { file } });
+    }
+  }
+  if (reply.text) {
+    segments.push({ type: 'text', data: { text: (segments.length ? '\n' : '') + reply.text } });
+  }
+  return segments.length ? segments : null;
 }
 
 export function startOneBotAdapter({ assistant, config }) {
@@ -63,7 +84,7 @@ export function startOneBotAdapter({ assistant, config }) {
       console.log(`[OneBot] 已连接 (${safeLogUrl})${allowedGroups.size ? `，白名单群数：${allowedGroups.size}` : '，未限制群白名单'}`);
     });
 
-    ws.addEventListener('message', ev => {
+    ws.addEventListener('message', async ev => {
       let payload;
       try {
         payload = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'));
@@ -86,18 +107,26 @@ export function startOneBotAdapter({ assistant, config }) {
       const { text, mentioned } = extractOneBotMessage(payload);
       if (!text && !mentioned) return;
 
-      const reply = assistant.handleMessage(text, {
-        mentioned: isPrivate ? true : mentioned,
-        userId,
-        groupId,
-        adapter: 'onebot',
-      });
-      if (!reply) return;
+      let reply;
+      try {
+        reply = await assistant.handleMessage(text, {
+          mentioned: isPrivate ? true : mentioned,
+          userId,
+          groupId,
+          adapter: 'onebot',
+        });
+      } catch (err) {
+        console.error('[OneBot] 处理消息出错:', err.message);
+        return;
+      }
+
+      const message = buildOneBotReplySegments(reply);
+      if (!message) return;
 
       const action = isGroup ? 'send_group_msg' : 'send_private_msg';
       const params = isGroup
-        ? { group_id: payload.group_id, message: reply }
-        : { user_id: payload.user_id, message: reply };
+        ? { group_id: payload.group_id, message }
+        : { user_id: payload.user_id, message };
 
       try {
         ws.send(JSON.stringify({

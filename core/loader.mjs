@@ -32,6 +32,18 @@ function listJsonFiles(dir) {
   }
 }
 
+function listImageFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  try {
+    return fs.readdirSync(dir)
+      .filter(name => /\.(png|jpe?g|webp)$/i.test(name) && !name.startsWith('.'))
+      .sort()
+      .map(name => path.join(dir, name));
+  } catch {
+    return [];
+  }
+}
+
 function computeMtimeSignature(paths) {
   const parts = [];
   for (const target of paths) {
@@ -145,11 +157,40 @@ export function createKnowledgeStore(options = {}) {
 
     const guildMounted = fs.existsSync(guildDataDir) && fs.statSync(guildDataDir).isDirectory();
     if (guildMounted) {
-      for (const file of listJsonFiles(path.join(guildDataDir, 'builds'))) {
+      const guildBuildsDir = path.join(guildDataDir, 'builds');
+      for (const file of listJsonFiles(guildBuildsDir)) {
         const doc = readJsonSafe(file);
         if (doc?.id) {
           const overridden = buildMap.has(doc.id);
-          buildMap.set(doc.id, { ...doc, _source: 'guild', _overrodePublic: overridden, _file: file });
+          const imageFile = doc.image ? path.resolve(guildDataDir, doc.image) : '';
+          buildMap.set(doc.id, {
+            ...doc,
+            _source: 'guild',
+            _overrodePublic: overridden,
+            _file: file,
+            _imageFile: imageFile && fs.existsSync(imageFile) ? imageFile : '',
+          });
+        }
+      }
+      // 支持直接在 guild-data/builds/ 下丢同名图片（如 水瓶.png、处女.webp）覆盖对应配装图
+      for (const imgFile of listImageFiles(guildBuildsDir)) {
+        const baseName = path.basename(imgFile, path.extname(imgFile)).trim();
+        if (!baseName) continue;
+        const existing = [...buildMap.values()].find(
+          b => b._source === 'guild' && (b.id === baseName || b.title === baseName || (b.keywords || []).includes(baseName))
+        );
+        if (existing) {
+          existing._imageFile = existing._imageFile || imgFile;
+        } else {
+          const id = `guild-img-${baseName}`;
+          buildMap.set(id, {
+            id,
+            title: `${baseName}（社团配装图）`,
+            keywords: [baseName],
+            _source: 'guild',
+            _file: imgFile,
+            _imageFile: imgFile,
+          });
         }
       }
     }

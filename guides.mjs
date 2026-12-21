@@ -192,7 +192,7 @@ const IMG_TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', gif
 export async function getGuideImage(src, size) {
   const file = await cacheImage(src, size);
   if (!file) return null;
-  return { buf: await fs.readFile(file), type: IMG_TYPES[path.extname(file).slice(1)] };
+  return { buf: await fs.readFile(file), type: IMG_TYPES[path.extname(file).slice(1)], file };
 }
 
 // 配装表：每张图是一个星灵，图上标题写着「空想星灵 · 处女」，用系统 OCR 读出来

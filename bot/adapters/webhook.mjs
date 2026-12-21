@@ -53,16 +53,27 @@ export function startWebhookAdapter({ assistant, config }) {
         const payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
         const groupId = payload.groupId ? String(payload.groupId) : '';
         if (groupId && allowedGroups.size > 0 && !allowedGroups.has(groupId)) {
-          return send(200, { ok: true, ignored: true, reply: null });
+          return send(200, { ok: true, ignored: true, reply: null, images: [] });
         }
 
-        const reply = assistant.handleMessage(String(payload.text || ''), {
-          mentioned: payload.mentioned ?? true,
+        const includeBase64 = Boolean(payload.includeBase64 || url.searchParams.get('includeBase64') === '1');
+        const result = await assistant.handleMessage(String(payload.text || ''), {
+          mentioned: payload.mentioned ?? false,
           userId: payload.userId ? String(payload.userId) : '',
           groupId,
           adapter: 'webhook',
         });
-        return send(200, { ok: true, reply });
+
+        const images = (result?.images || []).map(img => ({
+          mime: img.mime,
+          url: img.url || '',
+          ...(includeBase64 && img.base64 ? { base64: img.base64 } : {}),
+        }));
+        return send(200, {
+          ok: true,
+          reply: result?.text ?? null,
+          images,
+        });
       }
 
       return send(404, { ok: false, error: 'not_found' });
