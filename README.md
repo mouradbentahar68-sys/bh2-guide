@@ -1,2 +1,2 @@
 # bh2-guide
-崩坏学园2 开源攻略知识库与 AI 攻略助手（结构化配装、机制解析与多端 Bot） | Open-source Honkai Gakuen 2 (GGZ) strategy knowledge base &amp; AI guide assistant
+崩坏学园2 开源攻略与配装助手，查装备、看配装、找下位替代，也支持各社团挂自己的团战作业和团规
