@@ -5,6 +5,16 @@ import { renderCandidateListCard, renderEquipDetailCard } from './card-renderer.
 
 const ICON_CDN = 'https://static.image.mihoyo.com/hsod2_webview/images/broadcast_top/equip_icon/png/';
 const UI_ICON_BASE = 'https://redbean.tech/images/';
+const AWAKEN_CDN = 'https://api-1256168079.cos.ap-chengdu.myqcloud.com/images/awaken/';
+
+function readPngSize(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 24) return null;
+  if (buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return null;
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  if (!width || !height) return null;
+  return { width, height };
+}
 
 const TYPE_LABELS = {
   weapon: '武器',
@@ -324,18 +334,80 @@ export function createEquipService({ store }) {
     return null;
   }
 
+  function getPetChipMap() {
+    const map = {};
+    for (const item of getCatalog()) {
+      if (item.type === 'pet' && item.chip?.title && item.title) {
+        map[item.chip.title] = item.title;
+      }
+    }
+    return map;
+  }
+
+  async function loadAwakenPoster(item) {
+    const posters = Array.isArray(item.posters) ? item.posters : [];
+    const poster =
+      (Number(item.posterId) > 0 && posters.find(p => Number(p?.id) === Number(item.posterId))) ||
+      posters[0] ||
+      null;
+    if (!poster) return null;
+
+    const figKey = String(poster.figure || (Number(poster.id) > 0 ? 1000 + Number(poster.id) : '')).trim();
+    if (!figKey) return { poster, buf: null, size: null };
+
+    const awakenDir = path.join(store.root, 'cache', 'awaken');
+    // 兼容 server.mjs 已缓存的 `${poster.id}.png` 与按 figure 命名的文件
+    const candidates = [
+      Number(poster.id) > 0 ? path.join(awakenDir, `${poster.id}.png`) : '',
+      path.join(awakenDir, `fig_${figKey}.png`),
+    ].filter(Boolean);
+
+    for (const f of candidates) {
+      if (fs.existsSync(f)) {
+        try {
+          const buf = fs.readFileSync(f);
+          const size = readPngSize(buf);
+          if (size) return { poster, buf, size };
+        } catch {}
+      }
+    }
+
+    try {
+      const res = await fetch(`${AWAKEN_CDN}${figKey}.png`, {
+        headers: { Referer: 'https://redbean.tech/', 'User-Agent': 'Mozilla/5.0' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        const size = readPngSize(buf);
+        if (size) {
+          const saveTarget = candidates[0] || path.join(awakenDir, `fig_${figKey}.png`);
+          fs.mkdirSync(awakenDir, { recursive: true });
+          fs.writeFileSync(saveTarget, buf);
+          return { poster, buf, size };
+        }
+      }
+    } catch {}
+    return { poster, buf: null, size: null };
+  }
+
   async function renderDetailReply(item) {
+    const itemDmg = item.damageType && item.damageType !== 'none' ? item.damageType : '';
     const dmgTypes = [...new Set(
-      (item.skills || [])
-        .map(s => s?.damageType)
-        .filter(dt => dt && dt !== 'none'),
+      [itemDmg, ...(item.skills || []).map(s => s?.damageType)].filter(dt => dt && dt !== 'none'),
     )];
 
-    const [iconBuf, starBuf, seriesBuf, ...dmgBufList] = await Promise.all([
+    const awakenMats = Array.isArray(item.awakenFormula)
+      ? item.awakenFormula.filter(m => m && m.img).slice(0, 6)
+      : [];
+
+    const [iconBuf, starBuf, seriesBuf, posterArt, matBufs, dmgBufList] = await Promise.all([
       loadIconBuffer(item.imgKey),
       loadUiAssetBuffer('star-full.png'),
       item.seriesId ? loadUiAssetBuffer(`icons/SeriesNo/${item.seriesId}.png`) : Promise.resolve(null),
-      ...dmgTypes.map(dt => loadUiAssetBuffer(`icons/Type/${dt}.png`)),
+      loadAwakenPoster(item),
+      Promise.all(awakenMats.map(m => loadIconBuffer(iconKeyOf(m.img)))),
+      Promise.all(dmgTypes.map(dt => loadUiAssetBuffer(`icons/Type/${dt}.png`))),
     ]);
 
     const elementBufs = {};
@@ -343,7 +415,14 @@ export function createEquipService({ store }) {
       if (dmgBufList[idx]) elementBufs[dt] = dmgBufList[idx];
     });
 
-    const png = renderEquipDetailCard(item, { iconBuf, starBuf, seriesBuf, elementBufs });
+    const png = renderEquipDetailCard(item, {
+      iconBuf,
+      starBuf,
+      seriesBuf,
+      elementBufs,
+      awakenMatBufs: matBufs.filter(Boolean),
+      posterArt,
+    });
     if (png) {
       return {
         text: '',
@@ -372,6 +451,7 @@ export function createEquipService({ store }) {
 
   return {
     findExactItem,
+    getPetChipMap,
     searchCandidates,
     renderDetailReply,
     renderCandidateListReply,

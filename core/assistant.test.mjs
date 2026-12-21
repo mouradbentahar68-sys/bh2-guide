@@ -430,8 +430,14 @@ test('图鉴增强（装备卡直出、多条件组合搜、查询UP）与群管
       upFetch: async url => ({
         ok: true,
         async json() {
+          if (url.includes('pet-map')) {
+            return { '礼装核心·红宝石': '魔法红宝石' };
+          }
           if (url.endsWith('/high')) {
             return [{ startTime: '2026-10-01 00:00:00', endTime: '2026-10-07 23:59:59', data: ['莱茵的清算', '空想星灵·水瓶'] }];
+          }
+          if (url.endsWith('/pet')) {
+            return [{ startTime: '2024-07-07 00:00:00', endTime: '2024-07-21 23:59:59', data: ['礼装核心·红宝石', '礼装核心·蓝宝石'] }];
           }
           return [];
         },
@@ -446,15 +452,19 @@ test('图鉴增强（装备卡直出、多条件组合搜、查询UP）与群管
     assert.ok(directCard);
     assert.ok(directCard.images.length === 1 || /莱茵的清算/.test(directCard.text));
 
-    // 2. 查询装备 系列名 + 类型 + 关键词 多条件组合搜索
-    const multiSearch = await assistant.handleMessage('查询装备 角色系 喷雾 莱茵', userCtx);
+    // 2. 查询装备 / 装备查询 双触发词 + 系列名/类型/关键词多条件组合搜索
+    const multiSearch = await assistant.handleMessage('装备查询 角色系 喷雾 莱茵', userCtx);
     assert.ok(multiSearch);
     assert.ok(multiSearch.images.length === 1 || /莱茵/.test(multiSearch.text));
 
-    // 3. 查询up <装备名>
+    // 3. 查询up <装备名>（含使魔碎片自动映射，如「查询up魔法红宝石」）
     const upReply = await assistant.handleMessage('查询up 莱茵的清算', userCtx);
     assert.ok(upReply);
     assert.ok(upReply.images.length === 1 || /公主祈愿/.test(upReply.text));
+
+    const petUpReply = await assistant.handleMessage('查询up魔法红宝石', userCtx);
+    assert.ok(petUpReply);
+    assert.ok(petUpReply.images.length === 1 || /使魔祈愿/.test(petUpReply.text));
 
     // 4. 入群欢迎 / 退群信息 / 踢人信息 模板展开（支持真实 $at 段）
     await assistant.handleMessage('设置入群欢迎 欢迎$at($qq)加入，$name请看群公告~', adminCtx);

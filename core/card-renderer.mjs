@@ -274,7 +274,14 @@ export function renderCandidateListCard(candidates, { maxDisplay = 30 } = {}) {
  */
 export function renderEquipDetailCard(
   item,
-  { iconBuf = null, starBuf = null, seriesBuf = null, elementBufs = {} } = {},
+  {
+    iconBuf = null,
+    starBuf = null,
+    seriesBuf = null,
+    elementBufs = {},
+    awakenMatBufs = [],
+    posterArt = null,
+  } = {},
 ) {
   const W = 600;
   const PAD = 34;
@@ -288,7 +295,7 @@ export function renderEquipDetailCard(
   );
   y += 46;
 
-  // 2. 原生装备图标 + 系列徽标 + 名称 + 星级 + 等级类型
+  // 2. 原生装备图标 + 系列徽标 + 名称 + 星级 + 等级类型 + 武器元素图标
   const ICON_SIZE = 114;
   parts.push(`<clipPath id="equip-icon-clip"><rect x="${PAD}" y="${y}" width="${ICON_SIZE}" height="${ICON_SIZE}" rx="16"/></clipPath>`);
   if (iconBuf) {
@@ -334,14 +341,22 @@ export function renderEquipDetailCard(
     ty += 26;
   }
 
-  // LV.99 喷雾-激活
+  // LV.99 放置-炮台 + 武器属性小图标
   const subType = inferWeaponSubLabel(item);
   const lvTags = [];
   if (item.maxlv) lvTags.push(`LV.${item.maxlv}`);
   if (subType) lvTags.push(subType);
   if (!seriesBuf && item.seriesText && item.seriesText !== '无') lvTags.push(`${item.seriesText}系`);
+  const itemDmg = item.damageType && item.damageType !== 'none' ? item.damageType : '';
+  const itemElemBuf = itemDmg ? elementBufs[itemDmg] || null : null;
+
   if (lvTags.length) {
-    parts.push(`<text x="${tx + 2}" y="${ty + 4}" fill="#e29b27" font-family="${FONT_STACK}" font-size="21" font-weight="800">${escXml(lvTags.join('  '))}</text>`);
+    const lvStr = lvTags.join('  ');
+    parts.push(`<text x="${tx + 2}" y="${ty + 4}" fill="#e29b27" font-family="${FONT_STACK}" font-size="21" font-weight="800">${escXml(lvStr)}</text>`);
+    if (itemElemBuf) {
+      const ex = tx + 10 + tokenVisualWidth(lvStr, 21);
+      parts.push(`<image x="${ex.toFixed(1)}" y="${ty - 16}" width="22" height="22" href="data:image/png;base64,${itemElemBuf.toString('base64')}"/>`);
+    }
     ty += 16;
   }
 
@@ -356,22 +371,34 @@ export function renderEquipDetailCard(
     y += 8;
   }
 
-  // 4. 无框双列内联属性排版（彻底去掉 AI 灰底卡片块）
+  // 4. 无框双列内联属性排版（含放置系「存在时间」「存在上限」与霰弹弹片）
   const isActiveSpray = subType === '喷雾-激活';
+  const isDeployable = String(subType).startsWith('放置');
   const stats = [];
   if (item.cost) stats.push({ label: '负重', value: String(item.cost) });
-  if (item.damageMaxLv && !isActiveSpray) stats.push({ label: '攻击力', value: String(item.damageMaxLv) });
+  if (item.damageMaxLv && !isActiveSpray) {
+    const pellets = Number(item.multiShootLineNum) > 1 ? `×${item.multiShootLineNum}` : '';
+    stats.push({ label: '攻击力', value: `${item.damageMaxLv}${pellets}` });
+  }
   if (item.hpMaxLv) stats.push({ label: '生命', value: String(item.hpMaxLv) });
   if (item.ammoMaxLv) stats.push({ label: '载弹', value: String(item.ammoMaxLv) });
   if (item.fireRateMaxLv) stats.push({ label: '攻速', value: `${item.fireRateMaxLv} / 秒` });
-  else if (item.countDownTimeMaxLv) stats.push({ label: '冷却', value: `${item.countDownTimeMaxLv} 秒` });
+  if (item.countDownTimeMaxLv) {
+    stats.push({
+      label: isDeployable ? '存在时间' : '冷却',
+      value: `${item.countDownTimeMaxLv} 秒`,
+    });
+  }
+  if (Number(item.limitedNumber) > 0) {
+    stats.push({ label: '存在上限', value: String(item.limitedNumber) });
+  }
   if (item.type === 'weapon' && Number(item.criticalRate) > 0) {
     stats.push({ label: '暴击率', value: `${Math.round(Number(item.criticalRate) * 1000) / 10}%` });
   }
 
   if (stats.length) {
     y += 8;
-    const colX = [PAD + 18, PAD + 258];
+    const colX = [PAD + 14, PAD + 258];
     stats.forEach((st, idx) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
@@ -390,10 +417,14 @@ export function renderEquipDetailCard(
     const desc = cleanSkillText(s.maxLvDesc || s.desc);
     if (!desc) continue;
     const dt = s.damageType && s.damageType !== 'none' ? s.damageType : '';
+    let petTag = '';
+    if (s.type) {
+      petTag = s.cooldown ? `${s.type} · CD ${s.cooldown}s` : String(s.type);
+    }
     skills.push({
       title: String(s.title || '技能'),
       damageType: dt,
-      badgeText: DAMAGE_LABELS[dt] || '',
+      badgeText: petTag || DAMAGE_LABELS[dt] || '',
       badgeColor: DAMAGE_COLORS[dt] || '',
       desc,
       gold: false,
@@ -438,6 +469,84 @@ export function renderEquipDetailCard(
     y += 6;
   }
 
+  // 6. 觉醒素材图标行（如红豆年糕汤下方的 5 个共鸣材料图标）
+  if (Array.isArray(awakenMatBufs) && awakenMatBufs.length > 0) {
+    y += 14;
+    const matSize = 72;
+    const gap = 12;
+    const totalW = awakenMatBufs.length * matSize + (awakenMatBufs.length - 1) * gap;
+    const startX = (W - totalW) / 2;
+    awakenMatBufs.forEach((mBuf, idx) => {
+      const mx = startX + idx * (matSize + gap);
+      const clipId = `mat-clip-${idx}`;
+      parts.push(`<clipPath id="${clipId}"><rect x="${mx.toFixed(1)}" y="${y}" width="${matSize}" height="${matSize}" rx="10"/></clipPath>`);
+      parts.push(
+        `<image x="${mx.toFixed(1)}" y="${y}" width="${matSize}" height="${matSize}" href="data:image/png;base64,${mBuf.toString('base64')}" clip-path="url(#${clipId})"/>`,
+      );
+    });
+    y += matSize + 18;
+  }
+
+  // 7. 看板娘 / 觉醒立绘档案与高清立绘大图（如「无色辉火·红豆年糕汤」）
+  if (posterArt?.poster) {
+    const p = posterArt.poster;
+    const hasMeta = p.name || p.desc || p.height || p.weight || p.threesize || p.birthday || p.hobby;
+    if (hasMeta || posterArt.buf) {
+      y += 10;
+      if (p.name) {
+        parts.push(
+          `<text x="${PAD}" y="${y + 22}" fill="#e29325" font-family="${FONT_STACK}" font-size="23" font-weight="800">${escXml(p.name)}</text>`,
+        );
+        y += 34;
+      }
+
+      const traits = [];
+      if (p.height) traits.push(`身高：${p.height}`);
+      if (p.weight) traits.push(`体重：${p.weight}`);
+      if (p.threesize) traits.push(`三围：${p.threesize}`);
+      if (p.birthday) traits.push(`生日：${p.birthday}`);
+      if (p.hobby) traits.push(`爱好：${p.hobby}`);
+
+      if (traits.length > 0) {
+        const tColX = [PAD + 18, PAD + 230];
+        traits.forEach((tr, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          parts.push(
+            `<text x="${tColX[col]}" y="${y + row * 28 + 18}" fill="#4593d1" font-family="${FONT_STACK}" font-size="18" font-weight="700">${escXml(tr)}</text>`,
+          );
+        });
+        y += Math.ceil(traits.length / 2) * 28 + 8;
+      }
+
+      const story = cleanSkillText(p.desc);
+      if (story) {
+        const storyLines = wrapTextLines(story, 17, INNER_W - 4);
+        for (const sLine of storyLines) {
+          parts.push(
+            `<text x="${PAD + 2}" y="${y + 16}" fill="#6e737a" font-family="${FONT_STACK}" font-size="17" font-weight="600">${escXml(sLine)}</text>`,
+          );
+          y += 25;
+        }
+        y += 10;
+      }
+
+      if (posterArt.buf && posterArt.size) {
+        y += 8;
+        const maxArtW = INNER_W - 20;
+        const maxArtH = 620;
+        const scale = Math.min(maxArtW / posterArt.size.width, maxArtH / posterArt.size.height, 1);
+        const drawW = Math.round(posterArt.size.width * scale);
+        const drawH = Math.round(posterArt.size.height * scale);
+        const drawX = Math.round((W - drawW) / 2);
+        parts.push(
+          `<image x="${drawX}" y="${y}" width="${drawW}" height="${drawH}" href="data:image/png;base64,${posterArt.buf.toString('base64')}" preserveAspectRatio="xMidYMid meet"/>`,
+        );
+        y += drawH + 10;
+      }
+    }
+  }
+
   y += 20;
   const H = y;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
@@ -474,7 +583,7 @@ export function renderUpHistoryCard({ title, totalCount, daysAgoText, records = 
 
   parts.push(`<text x="${PAD + 10}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">祈愿池</text>`);
   parts.push(`<text x="${PAD + 132}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">UP 日期</text>`);
-  parts.push(`<text x="${PAD + 372}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">同期装备</text>`);
+  parts.push(`<text x="${PAD + 404}" y="${y + 20}" fill="#6e7785" font-family="${FONT_STACK}" font-size="19" font-weight="700">同期装备</text>`);
   parts.push(`<line x1="${PAD}" y1="${y + 28}" x2="${W - PAD}" y2="${y + 28}" stroke="#dcd8ce" stroke-width="1.5"/>`);
   y += 34;
 
@@ -493,8 +602,8 @@ export function renderUpHistoryCard({ title, totalCount, daysAgoText, records = 
     parts.push(`<text x="${PAD + 10}" y="${y + 28}" fill="${pColor}" font-family="${FONT_STACK}" font-size="20" font-weight="800">${escXml(r.poolLabel)}</text>`);
     parts.push(`<text x="${PAD + 132}" y="${y + 28}" fill="#3f454d" font-family="${FONT_STACK}" font-size="19" font-weight="600">${escXml(`${r.startDate} ~ ${r.endDate}`)}</text>`);
     const matesStr = (r.mates || []).join('、');
-    const clippedMates = [...matesStr].length > 12 ? [...matesStr].slice(0, 11).join('') + '…' : matesStr || '-';
-    parts.push(`<text x="${PAD + 372}" y="${y + 28}" fill="#6a717a" font-family="${FONT_STACK}" font-size="19" font-weight="500">${escXml(clippedMates)}</text>`);
+    const clippedMates = [...matesStr].length > 11 ? [...matesStr].slice(0, 10).join('') + '…' : matesStr || '-';
+    parts.push(`<text x="${PAD + 404}" y="${y + 28}" fill="#6a717a" font-family="${FONT_STACK}" font-size="19" font-weight="500">${escXml(clippedMates)}</text>`);
     y += 40;
   });
 

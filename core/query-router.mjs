@@ -114,9 +114,9 @@ export function createAssistant(options = {}) {
       '【群指令一览】',
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
       '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 垃圾屋 / 最新测评',
-      '· 装备卡 <全名>         —— 按全名直出装备图鉴卡',
-      '· 查询装备 <条件…>      —— 支持多词组合搜（如：查询装备 角色系 喷雾 希露）',
-      '· 查询up <装备名>       —— 查神器历史祈愿 UP 时间',
+      '· 装备卡 <全名>         —— 按全名直出装备图鉴卡（含觉醒立绘）',
+      '· 查询装备 / 装备查询   —— 支持多词组合搜（如：查询装备 角色系 喷雾 希露）',
+      '· 查询up <装备名>       —— 查神器与使魔历史祈愿 UP 时间',
       '· 绑定[区服]玩家<UID>   —— 绑定账号（也可直接发「绑定 <UID>」）',
       '· 查询自己 / 查询@群友 / 团战明细 / 团本明细 / 查询社团',
       '· roll 数量 @目标 / 3d6 / 禁言我（群管另有禁言、入群欢迎与自定义回复）',
@@ -658,18 +658,18 @@ export function createAssistant(options = {}) {
       return societyReply;
     }
 
-    // 6. 图鉴系列指令：装备卡 <全名> / 查询装备 <关键词或多条件> / 查询up <装备名>
+    // 6. 图鉴系列指令：装备卡 <全名> / 查询装备|装备查询 <关键词或多条件> / 查询up|up查询 <装备名>
     const cardMatch = t.match(/^装备卡\s*(.+)$/);
     if (cardMatch) {
       return handleEquipCardDirect(cardMatch[1]);
     }
 
-    const equipMatch = t.match(/^查询装备\s*(.+)$/);
+    const equipMatch = t.match(/^(?:查询装备|装备查询)(?:\s*(.*))$/);
     if (equipMatch) {
       return handleEquipQuery(equipMatch[1], context);
     }
 
-    const upMatch = t.match(/^查询\s*up\s*(.+)$/i);
+    const upMatch = t.match(/^(?:查询\s*up|up\s*查询)\s*(.+)$/i);
     if (upMatch) {
       return normalizeReply(await upService.queryUpHistory(upMatch[1]));
     }

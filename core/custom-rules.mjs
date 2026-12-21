@@ -293,7 +293,7 @@ export function createCustomRuleStore({
     if (cleanTrigger.length > 60) {
       return { ok: false, message: '触发词长度不能超过 60 个字符。' };
     }
-    if (RESERVED_TRIGGERS.has(cleanTrigger.toLowerCase()) || /^查询装备/.test(cleanTrigger)) {
+    if (RESERVED_TRIGGERS.has(cleanTrigger.toLowerCase()) || /^(?:查询装备|装备查询)/.test(cleanTrigger)) {
       return { ok: false, message: `「${cleanTrigger}」为内置保留指令，不能覆盖。` };
     }
 
