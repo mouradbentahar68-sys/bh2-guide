@@ -1,0 +1,510 @@
+{
+  "scope": "崩坏学园2，A06 单局录屏与米游社玩家攻略交叉核对。仅供机制研究，不是全局结算规则。",
+  "calibrated": false,
+  "groups": {
+    "攻击力": {
+      "sources": [62132992, 71334836],
+      "stepAttack": 1000,
+      "capForConversion": 1000000,
+      "bonusPctPerStep": [2, 2.4],
+      "uncertainty": "非整千的取整及取值时刻待测。上限仅指换算。"
+    },
+    "暴击": {
+      "sources": [62132992, 51173587],
+      "extraRollAbovePct": 100,
+      "decayPct": [30, 25],
+      "floorCritDamagePct": 200,
+      "uncertainty": "存在同类失效条款，余量概率和衰减方式需分装备校验。"
+    },
+    "载弹": {
+      "sources": [4166323, 62132992, 62708497],
+      "extraCapacityPctPerStep": 25,
+      "extraCapacityPctCap": 1700,
+      "multiplierPerStep": [1.12, 1.15],
+      "uncertainty": "额外 1500% 单列核算，按各星灵条件检查。非整档待测。"
+    },
+    "攻速": {
+      "sources": [61907666, 61980756, 62132992],
+      "durationSec": 20,
+      "columns": ["strictlyAbovePerSec", "speedReductionPct", "maxStacks", "damageFactorAtBreak0", "damageFactorAtBreak10"],
+      "values": {
+        "双子": [50, 60, 8, 6, 7],
+        "天秤": [50, 60, 8, 7, 8],
+        "巨蟹": [20, 20, 34, 1.48, 1.62]
+      },
+      "uncertainty": "逐次结算叠层，勿对训练室总命中数套发射频率上限。"
+    }
+  },
+  "indexNotes": "仅按本地图鉴中具备四个技能的空想星灵 UID 建索引，未合并同名异版。区间列表表示零破和满破。source 为文末 sources 的帖子 ID。",
+  "stars": [
+    {
+      "group": "攻击力",
+      "star": "处女",
+      "weapon": "放置-人形",
+      "uid": {
+        "α": 40061,
+        "β": 40062
+      },
+      "check": "分别跟踪人形本体、爆炸或残响与角色距离。",
+      "source": 52073986
+    },
+    {
+      "group": "攻击力",
+      "star": "金牛",
+      "weapon": "单兵火箭",
+      "uid": {
+        "α": 40104,
+        "β": 40105
+      },
+      "check": "α 跟踪每颗弹头的反弹次数和飞行时间。β 区分弹头爆炸和额外爆炸效果，记录免费发射冷却。",
+      "source": 52897433
+    },
+    {
+      "group": "攻击力",
+      "star": "白羊",
+      "weapon": "特殊",
+      "uid": {
+        "α": 40174,
+        "β": 40175
+      },
+      "check": "α 追踪弓箭蓄力与命中次数，β 追踪异常状态种类与剩余伤害。",
+      "source": 52378094
+    },
+    {
+      "group": "暴击",
+      "star": "射手",
+      "weapon": "自动步枪",
+      "uid": {
+        "α": 40218,
+        "β": 40219
+      },
+      "check": "除再判定外还须检查群星之力的攻击力换算。",
+      "source": 52468936
+    },
+    {
+      "group": "暴击",
+      "star": "狮子",
+      "weapon": "近战",
+      "uid": {
+        "α": 40156,
+        "β": 40157,
+        "γ": 40158
+      },
+      "check": "区分挥砍、电锯和蓄力，额外固定伤害单独计数。",
+      "source": 52342264
+    },
+    {
+      "group": "暴击",
+      "star": "双鱼",
+      "weapon": "霰弹",
+      "uid": {
+        "α": 40184,
+        "β": 40185
+      },
+      "check": "区分多头、独头及实际命中弹片。",
+      "source": 52283741
+    },
+    {
+      "group": "载弹",
+      "star": "水瓶",
+      "weapon": "喷雾",
+      "uid": {
+        "α": 40167,
+        "β": 40168,
+        "γ": 40169
+      },
+      "check": "仅携带喷雾，另检查该武器载弹是否严格超过 200 枚。",
+      "source": 52299967
+    },
+    {
+      "group": "载弹",
+      "star": "摩羯",
+      "weapon": "放置-地雷",
+      "uid": {
+        "α": 40241,
+        "β": 40242
+      },
+      "check": "仅限地雷和喷雾，另检查两种是否都有。",
+      "source": 52698751
+    },
+    {
+      "group": "载弹",
+      "star": "天蝎",
+      "weapon": "狙击",
+      "uid": {
+        "α": 40226,
+        "β": 40227
+      },
+      "check": "仅限狙击和喷雾，另检查两种是否都有。",
+      "source": 52532701
+    },
+    {
+      "group": "攻速",
+      "star": "天秤",
+      "weapon": "放置-炮台",
+      "uid": {
+        "α": 40201,
+        "β": 40202
+      },
+      "check": "逐个炮台计算射速，不能直接套用角色攻速。",
+      "source": 52681789
+    },
+    {
+      "group": "攻速",
+      "star": "巨蟹",
+      "weapon": "投掷",
+      "uid": {
+        "α": 40243,
+        "β": 40244
+      },
+      "check": "攻击后判断每层减速和增伤，单列弹跳或落地效果。",
+      "source": 52226816
+    },
+    {
+      "group": "攻速",
+      "star": "双子",
+      "weapon": "手枪",
+      "uid": {
+        "α": 40140,
+        "β": 40141
+      },
+      "check": "跟踪其他手枪的顺位，区分直击和追加效果。",
+      "source": 52456053
+    }
+  ],
+  "a06": {
+    "scope": "原片左侧当前属性。observed 为手工读数，hypothesis 为按技能和数值推断的状态，无直接层数或碰撞日志。各时间为原视频秒。仅用于复算面板。",
+    "sources": [4575613, 73985280, 62132992, 68073400, 68327338, 67719915, 60233785, 62829205],
+    "frames": {
+      "grant1": 7.302,
+      "grant3": 8.435,
+      "rocket": 24.855,
+      "rocketMore": 25.855,
+      "rhNull": 27.2,
+      "passage": 28.955,
+      "taurus": 35.023,
+      "taurusEx": 36.023,
+      "snow": 42.057,
+      "limit1": 54.343,
+      "passive1": 67.345,
+      "passive3": 69.345,
+      "grant": 6.56
+    },
+    "breaks": {
+      "21132": [4, 7],
+      "21112": [7, 6],
+      "21100": [5, 5],
+      "40104": [6, 6, 5, 6],
+      "2993": [5, 5],
+      "40287": [0, 0]
+    },
+    "attack": {
+      "silverBase": 8154,
+      "plus": 99,
+      "affinity": 50,
+      "pointPct": 0.2,
+      "silverPanel": 10583,
+      "flatLink": 200,
+      "linkPct": 10,
+      "snowPct": 250,
+      "bronyaPct": 150,
+      "silverSelfPct": 810,
+      "silverFieldPct": 285,
+      "taurusPct": 112,
+      "passagePct": 875,
+      "trinityPctPerStack": 5,
+      "trinityCap": 15,
+      "maxStackBonusPct": 20,
+      "boostPct": 200
+    },
+    "bonus": {
+      "rhPct": 720,
+      "projectilePct": 130,
+      "bouncePctPerStack": 45,
+      "flightPctPerStack": 10,
+      "passagePctPerStack": 18,
+      "capPerStackType": 5,
+      "taurusPctPerThousand": 2.24
+    },
+    "notes": "伤害提升为百分数。A、B 各自以首帧为基准，比较 (100+读数) 的相对变化。A 为首轮开火，B 为使魔演出之后。未反推两段间的绝对倍率。spray 仅用于检验攻击列。",
+    "observedColumns": ["originalSec", "weapon", "attack", "ratePerSec", "critPct", "damageBonusPct"],
+    "observed": [
+      [88.015, "rocket", 11948406, 3.4, 14, 807058],
+      [88.415, "spray", 1194, 5.5, 14, 10398],
+      [88.731667, "spray", 1232, 5.5, 14, 10398],
+      [89.331667, "spray", 12012, 14.5, 9, 85983],
+      [90.665, "spray", 12763, 10.1, 9, 85983],
+      [90.865, "rocket", 127770872, 6.2, 14, 6618594],
+      [91.265, "rocket", 127770872, 6.2, 14, 15222898],
+      [92.015, "rocket", 473503808, 10, 14, 26046452],
+      [92.315, "rocket", 473503808, 10, 14, 28651106],
+      [92.815, "rocket", 473503808, 10, 14, 37542856],
+      [93.365, "rocket", 473503808, 10, 14, 58383136],
+      [94.1, "rocket", 473503808, 5.4, 14, 78769784],
+      [105.551667, "rocket", 157834608, 3.4, 122, 81800512],
+      [105.701667, "rocket", 157834608, 3.4, 122, 94947040],
+      [106.201667, "rocket", 157834608, 3.4, 122, 102250664],
+      [107.101667, "rocket", 473503808, 5.4, 122, 109554272]
+    ],
+    "hypothesisColumns": ["originalSec", "trinityStacks", "passageOn", "boostOn", "panelWindow", "rhBuff", "projectileBuff", "bounces", "flightSteps", "passageStacks"],
+    "hypothesis": [
+      [88.015, 11, false, false, "A", false, false, 0, 0, 0],
+      [88.415, 11, false, false, null, null, null, null, null, null],
+      [88.731667, 12, false, false, null, null, null, null, null, null],
+      [89.331667, 12, true, false, null, null, null, null, null, null],
+      [90.665, 14, true, false, null, null, null, null, null, null],
+      [90.865, 14, true, false, "A", true, false, 0, 0, 0],
+      [91.265, 14, true, false, "A", true, true, 0, 0, 0],
+      [92.015, 15, true, true, "A", true, true, 1, 0, 1],
+      [92.315, 15, true, true, "A", true, true, 1, 1, 1],
+      [92.815, 15, true, true, "A", true, true, 2, 1, 1],
+      [93.365, 15, true, true, "A", true, true, 3, 2, 2],
+      [94.1, 15, true, true, "A", true, true, 4, 2, 3],
+      [105.551667, 15, true, false, "B", true, true, 4, 3, 5],
+      [105.701667, 15, true, false, "B", true, true, 5, 3, 5],
+      [106.201667, 15, true, false, "B", true, true, 5, 4, 5],
+      [107.101667, 15, true, true, "B", true, true, 5, 5, 5]
+    ],
+    "openQuestions": ["三位一体进场取整与层数增长时刻", "银之幻象多发能否完整叠跳，反弹能否重复触发爆炸", "地脉战略 β 的额外弹头如何与双束叠加", "时空层级额外伤害对应哪些触发源", "天使惩戒的按键、取值与出伤时刻", "弹药上限与恢复、备用服装复制、场上弹头的面板取值规则"]
+  },
+  "sources": {
+    "73985280": {
+      "title": "【基础建设】配装的底层逻辑",
+      "author": "伊南松inansho",
+      "date": "2026-03-17",
+      "url": "https://www.miyoushe.com/bh2/article/73985280",
+      "note": "四大体系，以及提升、增加和同名技能的区别。用作候选规则。"
+    },
+    "64415200": {
+      "title": "【2025萌新攻略】空想系统是个什么玩意",
+      "author": "攻略组崩崩泥头车",
+      "date": "2025-05-14",
+      "url": "https://www.miyoushe.com/bh2/article/64415200",
+      "note": "星灵化、主动与被动赋予、专属限制。"
+    },
+    "62132992": {
+      "title": "星灵章二次加成的简单计算（满破）",
+      "author": "一只萌新口牙",
+      "date": "2025-02-19",
+      "url": "https://www.miyoushe.com/bh2/article/62132992",
+      "note": "四类二次加成的满破推导。连续函数近似不能替代逐事件计算。"
+    },
+    "71334836": {
+      "title": "12星灵章横向对比",
+      "author": "爱折腾的大柚子",
+      "date": "2025-12-09",
+      "url": "https://www.miyoushe.com/bh2/article/71334836",
+      "note": "十二星灵的横向讨论，仅用作分类旁证。"
+    },
+    "12350633": {
+      "title": "【冷知识No.10】伤害计算方法之叠层数",
+      "author": "默雨丶绝区zero",
+      "date": "2021-11-25",
+      "url": "https://www.miyoushe.com/bh2/article/12350633",
+      "note": "同技能的普通叠层先求和，区分全伤与暴伤、属性伤害。"
+    },
+    "4166323": {
+      "title": "【冷知识No.6】关于你游载弹量的计算",
+      "author": "默雨丶绝区zero",
+      "date": "2021-02-07",
+      "url": "https://www.miyoushe.com/bh2/article/4166323",
+      "note": "旧版载弹实测，说明不能单用动词判乘区。"
+    },
+    "4575613": {
+      "title": "【冷知识No.7】关于装备追加和亲密度",
+      "author": "默雨丶绝区zero",
+      "date": "2021-02-21",
+      "url": "https://www.miyoushe.com/bh2/article/4575613",
+      "note": "单兵火箭的追加和亲密度对攻击面板的影响。"
+    },
+    "61907666": {
+      "title": "巨蟹：攻速量化（未雨绸缪）",
+      "author": "灵儿师妹",
+      "date": "2025-02-10",
+      "url": "https://www.miyoushe.com/bh2/article/61907666",
+      "note": "巨蟹投掷攻速与档位。"
+    },
+    "61980756": {
+      "title": "攻速量化理论论证补充（不用看，这是理论论证，没什么用）",
+      "author": "灵儿师妹",
+      "date": "2025-02-13",
+      "url": "https://www.miyoushe.com/bh2/article/61980756",
+      "note": "巨蟹阈值推导，作者明确区分近似与严格大于。"
+    },
+    "62708497": {
+      "title": "装备完全图鉴——空想星灵·摩羯",
+      "author": "von_SolIII",
+      "date": "2025-03-16",
+      "url": "https://www.miyoushe.com/bh2/article/62708497",
+      "note": "摩羯的 68 档载弹算例。"
+    },
+    "51173587": {
+      "title": "装备完全图鉴No.4806 电子教化",
+      "author": "von_SolIII",
+      "date": "2024-04-05",
+      "url": "https://www.miyoushe.com/bh2/article/51173587",
+      "note": "循环暴击推算，须具备对应技能。"
+    },
+    "7096167": {
+      "title": "【胖次の家】金牛座星灵化使用推荐~我没动啊游戏自己在动！",
+      "author": "渴望力量的胖ci君",
+      "date": "2021-06-28",
+      "url": "https://www.miyoushe.com/bh2/article/7096167",
+      "note": "早期金牛分支机制，不能据此判定新武器的适配。"
+    },
+    "68073400": {
+      "title": "装备完全图鉴——银之幻象",
+      "author": "von_SolIII",
+      "date": "2025-08-31",
+      "url": "https://www.miyoushe.com/bh2/article/68073400",
+      "note": "银之幻象双束持续伤与爆炸的估算。"
+    },
+    "68327338": {
+      "title": "装备浅测——银之幻象",
+      "author": "若遙",
+      "date": "2025-09-08",
+      "url": "https://www.miyoushe.com/bh2/article/68327338",
+      "note": "一、二技能乘算的玩家解读，部分依据先遣服。"
+    },
+    "67719915": {
+      "title": "布洛妮娅·银狼归来——角色机制解析",
+      "author": "红贽空想",
+      "date": "2025-08-21",
+      "url": "https://www.miyoushe.com/bh2/article/67719915",
+      "note": "布洛妮娅分支、限解、惩戒条件与约 3 秒前摇。"
+    },
+    "67711299": {
+      "title": "【布洛妮娅·圣痕】复活吧！我！的！姐！妹！",
+      "author": "攻略组崩崩泥头车",
+      "date": "2025-08-21",
+      "url": "https://www.miyoushe.com/bh2/article/67711299",
+      "note": "另一作者估算惩戒延时约 2 秒。"
+    },
+    "60233785": {
+      "title": "恰卡纳的通道——简评及环境变化解析",
+      "author": "红贽空想",
+      "date": "2024-12-16",
+      "url": "https://www.miyoushe.com/bh2/article/60233785",
+      "note": "通道加成、弹药和二次加成。"
+    },
+    "62829205": {
+      "title": "装备完全图鉴——Rh-null",
+      "author": "von_SolIII",
+      "date": "2025-03-22",
+      "url": "https://www.miyoushe.com/bh2/article/62829205",
+      "note": "Rh-null 按献祭比例给攻速。"
+    },
+    "62947308": {
+      "title": "「装备测评」Rh-null丨装备分析&搭配建议",
+      "author": "啊哦咿",
+      "date": "2025-03-27",
+      "url": "https://www.miyoushe.com/bh2/article/62947308",
+      "note": "切回初始状态后增益保留的测评，含先遣服数据。"
+    },
+    "52075438": {
+      "title": "【疾恶波动】机制全面解析与配装对比参考",
+      "author": "红贽空想",
+      "date": "2024-04-26",
+      "url": "https://www.miyoushe.com/bh2/article/52075438",
+      "note": "疾恶波动的多段实测，不能照搬到银之幻象。"
+    },
+    "63254435": {
+      "title": "装备完全图鉴——戈尔迪乌斯霜焰",
+      "author": "von_SolIII",
+      "date": "2025-04-06",
+      "url": "https://www.miyoushe.com/bh2/article/63254435",
+      "note": "七星普洛姆特触发火伤叠层的旁证。"
+    },
+    "50177099": {
+      "title": "装备完全图鉴No.4807 领域崩坏·海中盛宴",
+      "author": "von_SolIII",
+      "date": "2024-03-10",
+      "url": "https://www.miyoushe.com/bh2/article/50177099",
+      "note": "海中盛宴按剩余和损失血量分档的仿真算例。"
+    },
+    "52073986": {
+      "title": "【处女星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-04-26",
+      "url": "https://www.miyoushe.com/bh2/article/52073986",
+      "note": "处女的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52897433": {
+      "title": "【金牛星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-15",
+      "url": "https://www.miyoushe.com/bh2/article/52897433",
+      "note": "金牛的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52378094": {
+      "title": "【白羊星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-04",
+      "url": "https://www.miyoushe.com/bh2/article/52378094",
+      "note": "白羊的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52468936": {
+      "title": "【射手星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-06",
+      "url": "https://www.miyoushe.com/bh2/article/52468936",
+      "note": "射手的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52342264": {
+      "title": "【狮子星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-03",
+      "url": "https://www.miyoushe.com/bh2/article/52342264",
+      "note": "狮子的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52283741": {
+      "title": "【双鱼星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-01",
+      "url": "https://www.miyoushe.com/bh2/article/52283741",
+      "note": "双鱼的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52299967": {
+      "title": "【水瓶星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-02",
+      "url": "https://www.miyoushe.com/bh2/article/52299967",
+      "note": "水瓶的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52698751": {
+      "title": "【摩羯星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-10",
+      "url": "https://www.miyoushe.com/bh2/article/52698751",
+      "note": "摩羯的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52532701": {
+      "title": "【天蝎星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-08",
+      "url": "https://www.miyoushe.com/bh2/article/52532701",
+      "note": "天蝎的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52681789": {
+      "title": "【天秤星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-09",
+      "url": "https://www.miyoushe.com/bh2/article/52681789",
+      "note": "天秤的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52226816": {
+      "title": "【巨蟹星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-04-30",
+      "url": "https://www.miyoushe.com/bh2/article/52226816",
+      "note": "巨蟹的分支与配装思路。历史帖子，只用于机制索引。"
+    },
+    "52456053": {
+      "title": "【双子星灵】一图流内容解析",
+      "author": "攻略组崩崩泥头车",
+      "date": "2024-05-06",
+      "url": "https://www.miyoushe.com/bh2/article/52456053",
+      "note": "双子的分支与配装思路。历史帖子，只用于机制索引。"
+    }
+  }
+}
