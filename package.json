@@ -16,6 +16,7 @@
     "guide:test": "node --test guide-studio/dev/*.test.mjs",
     "guide:icons": "node guide-studio/scripts/import-icons.mjs",
     "test": "node --test core/*.test.mjs guide-studio/dev/*.test.mjs",
+    "check:guides": "node scripts/check-guides.mjs",
     "check:secrets": "node scripts/check-secrets.mjs"
   }
 }

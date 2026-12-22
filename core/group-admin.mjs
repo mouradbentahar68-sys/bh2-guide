@@ -116,6 +116,8 @@ export function createGroupAdminService({
       kickTemplate,
       muteEnabled: cur.muteEnabled !== false,
       rollEnabled: cur.rollEnabled !== false,
+      roastEnabled: cur.roastEnabled === true,
+      flatterEnabled: cur.flatterEnabled !== false,
     };
   }
 

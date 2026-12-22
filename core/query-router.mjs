@@ -3,9 +3,11 @@ import { createKnowledgeStore } from './loader.mjs';
 import { createEquipService } from './equip-service.mjs';
 import { createUpService } from './up-service.mjs';
 import { createGuideService } from './guide-service.mjs';
+import { createKnowledgeService } from './knowledge-service.mjs';
 import { createCustomRuleStore, downloadIncomingImageBuffer, parseRuleCommand } from './custom-rules.mjs';
 import { createIconSearchService, isImageSearchTrigger } from './icon-search.mjs';
 import { createGroupAdminService } from './group-admin.mjs';
+import { createFunTalkService } from './fun-talk.mjs';
 import { createMiyousheService, normalizeConstellation } from './miyoushe-service.mjs';
 import { createSocietyService, parseServerAlias } from './society-service.mjs';
 import {
@@ -68,6 +70,12 @@ export function createAssistant(options = {}) {
     now: nowFn,
     random: options.random,
   });
+  const funTalk = options.funTalk || createFunTalkService({
+    guildDataDir: store.guildDataDir,
+    now: nowFn,
+    random: options.random,
+    userCooldownMs: options.funTalkCooldownMs,
+  });
   const miyousheService = options.miyousheService ?? createMiyousheService({
     root,
     cacheDir: options.miyousheCacheDir,
@@ -86,6 +94,11 @@ export function createAssistant(options = {}) {
     fetchImpl: options.upFetch,
   });
   const guideService = createGuideService({ store, miyousheService });
+  const knowledgeService = options.knowledgeService || createKnowledgeService({
+    root,
+    docsDir: options.knowledgeDocsDir,
+    guildDataDir: store.guildDataDir,
+  });
   const prefix = options.prefix ?? cfg.botPrefix ?? '';
   const adminSet = new Set((options.adminUsers || cfg.botAdminUsers || []).map(String));
 
@@ -116,6 +129,7 @@ export function createAssistant(options = {}) {
       '【群指令一览】',
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
       '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 垃圾屋 / 最新测评',
+      '· 攻略目录 / 查攻略 <词> / 黑话 <词> / 视频攻略 [词] —— 查开源攻略知识库（含萌新/回坑/机制/B站视频）',
       '· 查询13.5 / 先遣服     —— 按版本号查测试服装备更新一图流',
       '· cg / 立绘更新 / 13.4立绘 —— 查最新登录CG与版本立绘更新',
       '· 识图（附图或引用图片）—— 截图以图搜装备并出图鉴卡',
@@ -124,7 +138,7 @@ export function createAssistant(options = {}) {
       '· 查询up <装备名>       —— 查神器与使魔历史祈愿 UP 时间',
       '· 绑定[区服]玩家<UID>   —— 绑定账号（也可直接发「绑定 <UID>」）',
       '· 查询自己 / 查询@群友 / 团战明细 / 团本明细 / 查询社团',
-      '· roll 数量 @目标 / 3d6 / 禁言我（群管另有禁言、入群欢迎与自定义回复）',
+      '· roll 数量 @目标 / 3d6 / 禁言我 / 舔我 / 舔他@ / 骂我 / 骂他@（嘴臭默认关闭，群管可「开启嘴臭」）',
     ];
     const chatTriggers = customRules.listRules(groupId).map(r => r.trigger);
     const fileTriggers = store.get().guild.commands
@@ -367,18 +381,52 @@ export function createAssistant(options = {}) {
       return normalizeReply(rep || '本群当前已关闭踢人提醒。');
     }
 
-    // 2. 功能开关（启用/禁用禁言、启用/禁用抽签）
-    const toggleMatch = t.match(/^(启用|禁用)(禁言|抽签)$/);
+    // 2. 功能开关（启用/禁用禁言、抽签，以及开启/关闭嘴臭、舔人）
+    const toggleMatch = t.match(/^(启用|禁用|开启|关闭|打开)(禁言|抽签|嘴臭|舔人)$/);
     if (toggleMatch) {
       if (!checkAdmin(context)) return normalizeReply('仅群主或管理员可切换群功能开关。');
-      const enabled = toggleMatch[1] === '启用';
+      const verb = toggleMatch[1];
+      const enabled = verb === '启用' || verb === '开启' || verb === '打开';
       const feat = toggleMatch[2];
       if (feat === '禁言') {
         groupAdmin.updateGroupConfig(context.groupId, { muteEnabled: enabled });
-      } else {
+      } else if (feat === '抽签') {
         groupAdmin.updateGroupConfig(context.groupId, { rollEnabled: enabled });
+      } else if (feat === '嘴臭') {
+        groupAdmin.updateGroupConfig(context.groupId, { roastEnabled: enabled });
+      } else {
+        groupAdmin.updateGroupConfig(context.groupId, { flatterEnabled: enabled });
       }
-      return normalizeReply(`已${toggleMatch[1]}本群「${feat}」功能。`);
+      return normalizeReply(`已${enabled ? '开启' : '关闭'}本群「${feat}」功能。`);
+    }
+
+    // 2.5 群内互动：骂我 / 骂他@xxx（默认关闭，需管理员「开启嘴臭」）；舔我 / 舔他@xxx（彩虹屁情话）
+    if (/^骂我$/.test(t) || (/^(?:骂他|骂她|骂它)$/.test(t)) || (/^骂$/.test(t) && (atUsers.length > 0 || context.mentioned || context.atAll))) {
+      const cfg = groupAdmin.getGroupConfig(context.groupId);
+      const res = funTalk.handleRoast({
+        groupId: context.groupId,
+        userId: context.userId,
+        atUsers,
+        atAll: Boolean(context.atAll),
+        mentioned: Boolean(context.mentioned),
+        selfTarget: /^骂我$/.test(t),
+        enabled: cfg.roastEnabled,
+      });
+      return normalizeReply(res);
+    }
+
+    if (/^(?:舔我|夸我)$/.test(t) || (/^(?:舔他|舔她|舔它|夸他|夸她|夸它)$/.test(t)) || (/^(?:舔|夸)$/.test(t) && (atUsers.length > 0 || context.mentioned || context.atAll))) {
+      const cfg = groupAdmin.getGroupConfig(context.groupId);
+      const res = funTalk.handleFlatter({
+        groupId: context.groupId,
+        userId: context.userId,
+        atUsers,
+        atAll: Boolean(context.atAll),
+        mentioned: Boolean(context.mentioned),
+        selfTarget: /^(?:舔我|夸我)$/.test(t),
+        enabled: cfg.flatterEnabled,
+      });
+      return normalizeReply(res);
     }
 
     // 3. 快捷禁言：禁言@目标（10分钟）、闭嘴@目标（10秒）、解禁@目标、禁言我（1分钟）
@@ -758,6 +806,7 @@ export function createAssistant(options = {}) {
       }
       const snap = store.reload();
       const chatList = customRules.reload();
+      const kbState = knowledgeService.reload();
       let remoteNote = '';
       if (miyousheService) {
         try {
@@ -768,7 +817,7 @@ export function createAssistant(options = {}) {
         }
       }
       return normalizeReply(
-        `已刷新配置（群聊规则 ${chatList.length} 条，本地配置 ${snap.guild.commands.length} 条）${remoteNote}。`,
+        `已刷新配置（群聊规则 ${chatList.length} 条，本地配置 ${snap.guild.commands.length} 条，知识库 ${kbState.docs.length} 篇/${kbState.sections.length} 节）${remoteNote}。`,
       );
     }
 
@@ -875,6 +924,34 @@ export function createAssistant(options = {}) {
       return normalizeReply(await guideService.formatBuildReply(suffixBuild[1].trim()));
     }
 
+    // 10. 开源攻略知识库（公开 docs/guides/ + 私有 guild-data/guides/）
+    if (/^(?:攻略目录|攻略库|攻略导航|攻略合集)$/.test(t)) {
+      return normalizeReply(knowledgeService.formatMenuReply());
+    }
+    if (/^(?:萌新攻略|入坑攻略|新手攻略)$/.test(t)) {
+      return normalizeReply(knowledgeService.formatDocOverviewReply('onboarding-and-return'));
+    }
+    if (/^(?:回坑攻略|回归攻略|老玩家回归|回归指引)$/.test(t)) {
+      return normalizeReply(knowledgeService.formatSearchReply('老玩家回坑速查清单'));
+    }
+    const kbQueryMatch = t.match(/^(?:查攻略|攻略查询|搜攻略)(?:\s*(.*))$/) || t.match(/^攻略\s+(.+)$/);
+    if (kbQueryMatch) {
+      return normalizeReply(knowledgeService.formatSearchReply((kbQueryMatch[1] || '').trim()));
+    }
+    const glossaryMatch =
+      t.match(/^(?:黑话|术语)$/) ||
+      t.match(/^(?:黑话|术语)\s+(.+)$/) ||
+      t.match(/^(?:查黑话|查术语)\s*(.*)$/);
+    if (glossaryMatch) {
+      return normalizeReply(knowledgeService.formatGlossaryReply((glossaryMatch[1] || '').trim()));
+    }
+    const videoMatch =
+      t.match(/^(?:视频攻略|b站攻略|查视频)$/i) ||
+      t.match(/^(?:视频攻略|b站攻略|查视频)\s+(.+)$/i);
+    if (videoMatch) {
+      return normalizeReply(knowledgeService.formatVideosReply((videoMatch[1] || '').trim()));
+    }
+
     if (context.mentioned) {
       return normalizeReply('发送「群指令」可查看支持的指令列表。');
     }
@@ -891,6 +968,7 @@ export function createAssistant(options = {}) {
     equipService,
     upService,
     guideService,
+    knowledgeService,
     handleMessage,
     handleGroupNotice,
     get helpText() {
