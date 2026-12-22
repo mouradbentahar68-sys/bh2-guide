@@ -27,6 +27,7 @@ const MIME = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
 };
 const COMPRESS = new Set(['.html', '.js', '.css', '.json', '.svg']);
 
@@ -38,6 +39,25 @@ async function serveFile(res, file, req) {
     'Content-Type': type,
     'Cache-Control': ['.json', '.html', '.js', '.css'].includes(ext) ? 'no-cache' : 'public, max-age=86400',
   };
+  // Mobile video players probe a byte range before they start playback.
+  if (ext === '.mp4') {
+    headers['Accept-Ranges'] = 'bytes';
+    const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
+      if (start > end || start >= stat.size) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + stat.size });
+        return res.end();
+      }
+      headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+      headers['Content-Length'] = end - start + 1;
+      res.writeHead(206, headers);
+      if (req.method === 'HEAD') return res.end();
+      createReadStream(file, {start, end}).pipe(res);
+      return;
+    }
+  }
   const accept = req.headers['accept-encoding'] || '';
   if (COMPRESS.has(ext) && accept.includes('gzip')) {
     const body = await fs.readFile(file);
@@ -130,6 +150,10 @@ const server = http.createServer(async (req, res) => {
       return send404(res);
     }
     if (pathname === '/calibration' || pathname === '/calibration/') pathname = '/calibration.html';
+    if (pathname === '/a06') {
+      res.writeHead(302, { Location: '/a06/' + url.search });
+      return res.end();
+    }
 
     const awaken = pathname.match(/^\/proxy\/awaken\/(\d+)$/);
     if (awaken) return proxyAwaken(res, awaken[1], req);

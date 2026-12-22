@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "training": "node scripts/training.mjs",
     "update": "node update.mjs",
     "bot": "node bot/index.mjs",
     "bot:cli": "node bot/cli-repl.mjs",

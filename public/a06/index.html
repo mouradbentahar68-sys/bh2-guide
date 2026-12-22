@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#081427">
+  <title>金牛火箭 · 训练室 | 崩坏学园2 攻略</title>
+  <link rel="icon" href="../icons/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./bench.css">
+</head>
+<body>
+  <main id="app" aria-label="金牛火箭 · 实测攻略">
+    <div id="console">
+      <section id="screen" aria-label="装备和训练室">
+        <img id="frame" alt="" draggable="false" fetchpriority="high" src="frames/loadout.webp">
+        <video id="footage" playsinline muted preload="none" disablepictureinpicture hidden aria-label="训练室实测录像" src="sequence.mp4"></video>
+        <div id="controls"></div>
+        <div id="toast" role="status"></div>
+      </section>
+      <nav id="bar" aria-label="攻略导航">
+        <button id="prev" class="square" aria-label="返回上页" title="返回（Esc）"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div id="browse">
+          <strong id="title" aria-live="polite">A06 · 金牛火箭</strong>
+          <div id="shortcuts">
+            <button data-page="loadout"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>配装</button>
+            <button data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>训练室</button>
+            <button id="bench-open"><svg viewBox="0 0 24 24"><path d="M3 20V4M3 20h18M8 16v-5m5 5V5m5 11V8"/></svg>换装试算</button>
+            <button data-page="replay" id="watch"><svg viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z"/></svg>手法回放</button>
+          </div>
+        </div>
+        <div id="player" hidden>
+          <button id="play" class="square" aria-label="播放"><svg viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z"/></svg></button>
+          <button id="mode" title="跟随按键操作或连续回放">跟练</button>
+          <button id="cue" aria-label="选择操作片段"></button>
+          <input type="range" id="timeline" min="0" max="26.86" step="0.01" value="0" aria-label="录像进度">
+          <time id="clock">01:27.3</time>
+          <button id="rate" aria-label="切换播放速度">1×</button>
+        </div>
+        <button id="hints" class="square" aria-label="显示可操作位置" title="显示可操作位置（H）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 15c-1-2-3-3-3-7a7 7 0 0 1 14 0c0 4-2 5-3 7v1H8zM9 19h6m-5 3h4"/></svg></button>
+        <button id="fullscreen" class="square" aria-label="切换全屏" title="全屏（F）"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+      </nav>
+    </div>
+  </main>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
