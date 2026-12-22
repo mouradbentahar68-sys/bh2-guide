@@ -32,6 +32,7 @@ const SECRET_PATTERNS = [
   { name: 'GitHub Token', re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/ },
   { name: 'Google API Key', re: /\bAIza[0-9A-Za-z_-]{30,}\b/ },
   { name: 'AWS Access Key', re: /\bAKIA[0-9A-Z]{16}\b/ },
+  { name: 'JWT Auth Token', re: /\beyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/ },
   { name: '个人绝对路径 (/Users/...)', re: /\/Users\/[A-Za-z0-9._-]+\// },
   { name: 'Tailscale 内网 IP (100.x.x.x)', re: /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/ },
   { name: '旧个人署名残留', re: /睡不饱的Neri酱/ },

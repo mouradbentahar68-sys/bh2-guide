@@ -172,11 +172,43 @@ export function createGuideService({ store, miyousheService }) {
     }
   }
 
+  async function formatArtworkReply(kind = 'cg', rawQuery = '', { loginOnly = false, force = false } = {}) {
+    const q = String(rawQuery || '').trim();
+    const label = kind === 'art' ? '立绘更新' : 'CG';
+    if (!q) {
+      const custom = matchCustomCommand(kind === 'art' ? '立绘更新' : 'cg');
+      if (custom) return custom;
+    }
+
+    if (!miyousheService?.getArtworkPost) {
+      return { text: `当前未启用米游社${label}源。`, images: [] };
+    }
+    try {
+      const res = await miyousheService.getArtworkPost(kind, q, { force, loginOnly });
+      if (!res || res.mode === 'miss') {
+        const vers = res?.availableVersions?.length
+          ? `（当前已收录版本：${res.availableVersions.slice(0, 6).join('、')}）`
+          : '';
+        return {
+          text: `暂未查到 ${q || '当期'} 的${label}图${vers}。`,
+          images: [],
+        };
+      }
+      if (res.images?.length) {
+        return { text: '', images: res.images };
+      }
+      return { text: `${res.title}\n${res.url}`, images: [] };
+    } catch (err) {
+      return { text: `获取${label}失败（${err.message || '网络异常'}），请稍后再试。`, images: [] };
+    }
+  }
+
   return {
     matchCustomCommand,
     formatBuildReply,
     formatMiyousheTopicReply,
     formatReviewReply,
     formatBetaReply,
+    formatArtworkReply,
   };
 }

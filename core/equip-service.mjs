@@ -511,6 +511,7 @@ export function createEquipService({ store }) {
   }
 
   return {
+    getCatalog,
     findExactItem,
     getPetChipMap,
     searchCandidates,

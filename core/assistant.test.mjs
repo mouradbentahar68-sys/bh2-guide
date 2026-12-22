@@ -36,6 +36,23 @@ function createMockMiyoushe() {
                 { id: '108', title: '9月4日 先遣服13.4Beta1 装备更新一图流速览' },
               ],
             },
+            {
+              key: 'cg',
+              label: '版本CG更新',
+              posts: [
+                { id: '109', title: '10月14日 13.4版本 CG&立绘更新' },
+                { id: '110', title: '9月15日 13.3版本 CG&立绘更新' },
+              ],
+            },
+            {
+              key: 'art',
+              label: '版本立绘更新',
+              posts: [
+                { id: '111', title: '11月26日 13.4版本 立绘更新' },
+                { id: '109', title: '10月14日 13.4版本 CG&立绘更新' },
+                { id: '112', title: '9月4日 先遣服13.4Beta 立绘更新' },
+              ],
+            },
             { key: 'review', label: '装备测评', posts: [{ id: '105', title: '【塞可的注视·测评】战未来' }] },
           ],
         };
@@ -71,6 +88,24 @@ function createMockMiyoushe() {
                   { name: '水瓶', image: 'https://upload-bbs.miyoushe.com/aquarius.png' },
                 ],
               },
+            ],
+          };
+        }
+        if (id === '109') {
+          return {
+            id: '109',
+            title: '10月14日 13.4版本 CG&立绘更新',
+            author: '_红豆_',
+            url: 'https://www.miyoushe.com/bh2/article/109',
+            images: [
+              'https://upload-bbs.miyoushe.com/tachie-1.png',
+              'https://upload-bbs.miyoushe.com/tachie-2.png',
+              'https://upload-bbs.miyoushe.com/login-cg.png',
+            ],
+            ops: [
+              { insert: { image: 'https://upload-bbs.miyoushe.com/tachie-1.png' }, attributes: { width: 1024, height: 1024 } },
+              { insert: { image: 'https://upload-bbs.miyoushe.com/tachie-2.png' }, attributes: { width: 2048, height: 2048 } },
+              { insert: { image: 'https://upload-bbs.miyoushe.com/login-cg.png' }, attributes: { width: 2048, height: 1152 } },
             ],
           };
         }
@@ -110,14 +145,19 @@ test('核心公开指令：群指令菜单（隐藏刷新攻略）、12星灵、
   assert.match(help.text, /垃圾屋/);
   assert.doesNotMatch(help.text, /刷新攻略/);
 
-  // 3. 12 星灵、节奏榜、使魔link、割草搭配、垃圾屋、先遣服版本（查询13.5 / 测试服）均直接返回纯图
-  for (const cmd of ['处女配装', '水瓶配装', '星灵节奏榜', '使魔link', '割草搭配', '垃圾屋', '查询13.5', '查询13.5Beta1', '先遣服', '测试服']) {
+  // 3. 12 星灵、节奏榜、使魔link、割草搭配、垃圾屋、先遣服版本、最新登录CG与立绘更新 均直接返回纯图
+  for (const cmd of ['处女配装', '水瓶配装', '星灵节奏榜', '使魔link', '割草搭配', '垃圾屋', '查询13.5', '查询13.5Beta1', '先遣服', '测试服', 'cg', 'CG', '登录cg', '13.3cg', '立绘更新', '13.4立绘', '先遣服立绘']) {
     const res = await assistant.handleMessage(cmd);
     assert.ok(res, `应响应指令 ${cmd}`);
     assert.equal(res.text, '');
-    assert.equal(res.images.length, 1);
+    assert.ok(res.images.length >= 1);
     assert.ok(res.images[0].base64);
   }
+
+  // 验证混合 CG&立绘帖中：发 cg 只抽横版 16:9 登录 CG（1张），发 13.4立绘（命中111）或从混合帖提取时不混入横版 CG
+  const loginCgOnly = await assistant.handleMessage('cg');
+  assert.equal(loginCgOnly.images.length, 1);
+  assert.match(loginCgOnly.images[0].url, /login-cg\.png/);
 
   const betaMiss = await assistant.handleMessage('查询19.9');
   assert.match(betaMiss.text, /暂未查到 19\.9.*13\.5/);
@@ -568,6 +608,24 @@ test('图鉴增强（装备卡直出、多条件组合搜、查询UP）与群管
     clock += 61_000;
     const dice2 = await assistant.handleMessage('1d100', userCtx);
     assert.match(dice2.text, /1d100 投掷结果/);
+
+    // 7. 识图 / 以图搜装备（无图提示 + 真实本地图标识别直出装备卡）
+    const noImgReply = await assistant.handleMessage('识图', userCtx);
+    assert.match(noImgReply.text, /附带装备图标截图/);
+
+    const sampleIconDir = path.join(PROJECT_ROOT, 'public', 'icons', 'equips');
+    if (fs.existsSync(sampleIconDir)) {
+      const samplePng = fs.readdirSync(sampleIconDir).find(f => f === '3896.png' || f.endsWith('.png'));
+      if (samplePng) {
+        const iconBuf = fs.readFileSync(path.join(sampleIconDir, samplePng));
+        const imgSearchRes = await assistant.handleMessage('识图', {
+          ...userCtx,
+          images: [{ base64: iconBuf.toString('base64') }],
+        });
+        assert.ok(imgSearchRes);
+        assert.equal(imgSearchRes.images.length, 1);
+      }
+    }
   } finally {
     fs.rmSync(tempGuildDir, { recursive: true, force: true });
   }

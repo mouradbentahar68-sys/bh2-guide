@@ -218,10 +218,114 @@ export function createMiyousheService({ root = PROJECT_ROOT, cacheDir, fetcher }
     };
   }
 
+  /**
+   * 查询最新登录 CG / 剧情 CG（kind='cg'）或版本立绘更新（kind='art'，来自 @_红豆_）
+   * 自动根据帖子 structured_content 中的宽高比区分横版 16:9 CG 与方/竖版角色立绘
+   */
+  async function getArtworkPost(kind = 'cg', rawQuery = '', { force = false, loginOnly = false, maxImages } = {}) {
+    const sectionKey = kind === 'art' ? 'art' : 'cg';
+    const q = String(rawQuery || '').trim();
+    const verMatch = q.match(/(\d{1,2}\.\d{1,2})/);
+    const ver = verMatch ? verMatch[1] : '';
+    const wantBetaOnly = /先遣服|测试服|beta/i.test(q);
+
+    const pickHit = posts => {
+      if (!posts.length) return null;
+      let pool = posts;
+      if (wantBetaOnly) {
+        const betaPool = pool.filter(p => /先遣服|测试服|beta/i.test(String(p.title || '')));
+        if (betaPool.length) pool = betaPool;
+      }
+      if (!ver) return pool[0] || null;
+      const verRe = new RegExp(`(?:^|[^0-9.])${ver.replace('.', '\\.')}(?![0-9])`);
+      return pool.find(p => verRe.test(String(p.title || ''))) || null;
+    };
+
+    let list = await api.getGuideList(force);
+    let posts = (list.sections || []).find(s => s.key === sectionKey)?.posts || [];
+    let hit = pickHit(posts);
+
+    if (!hit && !force && Date.now() - lastBetaForceAt > 5 * 60_000) {
+      lastBetaForceAt = Date.now();
+      try {
+        list = await api.getGuideList(true);
+        posts = (list.sections || []).find(s => s.key === sectionKey)?.posts || [];
+        hit = pickHit(posts);
+      } catch {}
+    }
+
+    if (!hit) {
+      const availableVersions = [
+        ...new Set(
+          posts
+            .map(p => String(p.title || '').match(/(\d{1,2}\.\d{1,2})/)?.[1])
+            .filter(Boolean),
+        ),
+      ];
+      return {
+        mode: 'miss',
+        kind: sectionKey,
+        query: q || '最新',
+        availableVersions,
+      };
+    }
+
+    let post = await api.getGuidePost(hit.id, force);
+    if (!force && post?.title && hit.title && post.title !== hit.title) {
+      post = await api.getGuidePost(hit.id, true);
+    }
+
+    const opMetas = [];
+    for (const op of post.ops || []) {
+      const imgUrl = op?.insert?.image;
+      if (!imgUrl) continue;
+      opMetas.push({
+        url: imgUrl,
+        width: Number(op?.attributes?.width) || 0,
+        height: Number(op?.attributes?.height) || 0,
+      });
+    }
+
+    let selectedUrls = [];
+    if (sectionKey === 'cg') {
+      const landscape = opMetas.filter(m => m.width > 0 && m.height > 0 && m.width / m.height >= 1.35);
+      if (landscape.length > 0) {
+        if (loginOnly) {
+          // 登录 CG 通常为 2048x1152 等高分辨率横图；若有高分横图优先发登录 CG，否则取最新横版 CG
+          const hiResLogin = landscape.filter(m => m.width >= 1900);
+          const chosen = hiResLogin.length > 0 ? hiResLogin : landscape.slice(0, 1);
+          selectedUrls = chosen.slice(0, maxImages || 2).map(m => m.url);
+        } else {
+          // 按分辨率从高到低保留前 N 张横版 CG（避免单帖十几张剧情图刷屏）
+          const sorted = [...landscape].sort((a, b) => b.width * b.height - a.width * a.height);
+          selectedUrls = sorted.slice(0, maxImages || 4).map(m => m.url);
+        }
+      } else {
+        selectedUrls = (post.images || []).slice(0, maxImages || (loginOnly ? 1 : 4));
+      }
+    } else {
+      const portraitOrSquare = opMetas.filter(m => !m.width || !m.height || m.width / m.height < 1.35);
+      const baseList = portraitOrSquare.length > 0 ? portraitOrSquare.map(m => m.url) : post.images || [];
+      selectedUrls = baseList.slice(0, maxImages || 6);
+    }
+
+    const images = (await Promise.all(selectedUrls.map(u => resolveImagePayload(u, 'qq')))).filter(Boolean);
+    return {
+      mode: 'detail',
+      kind: sectionKey,
+      title: post.title,
+      author: post.author || '_红豆_',
+      url: post.url,
+      totalCount: selectedUrls.length,
+      images,
+    };
+  }
+
   return {
     getConstellationBuild,
     getTopicPost,
     getReviews,
     getBetaPost,
+    getArtworkPost,
   };
 }

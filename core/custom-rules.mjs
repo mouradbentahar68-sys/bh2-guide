@@ -36,6 +36,9 @@ const RESERVED_TRIGGERS = new Set([
   '测试入群欢迎',
   '测试退群信息',
   '测试踢人信息',
+  '识图',
+  '以图搜图',
+  '以图搜装备',
 ]);
 
 function detectImageExt(buf) {
@@ -143,6 +146,54 @@ function rewriteProxyOriginIfNeeded(rawUrl, onebotHttpOrigin) {
   return rawUrl;
 }
 
+function toOnebotHttpOrigin(onebotWsUrl) {
+  if (!onebotWsUrl) return '';
+  try {
+    const u = new URL(onebotWsUrl);
+    u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:';
+    return u.origin;
+  } catch {
+    return '';
+  }
+}
+
+export async function downloadIncomingImageBuffer(
+  desc,
+  { onebotWsUrl = '', onebotHttpOrigin = '', imageFetcher = null } = {},
+) {
+  if (!desc) return null;
+  if (desc.base64) {
+    return Buffer.from(String(desc.base64).replace(/^base64:\/\//, ''), 'base64');
+  }
+  const fileField = String(desc.file || '');
+  if (fileField.startsWith('base64://')) {
+    return Buffer.from(fileField.slice('base64://'.length), 'base64');
+  }
+  const resolvedOrigin = onebotHttpOrigin || toOnebotHttpOrigin(onebotWsUrl);
+  const candidateUrl = rewriteProxyOriginIfNeeded(
+    String(desc.url || (fileField.startsWith('http') ? fileField : '')),
+    resolvedOrigin,
+  );
+  if (candidateUrl && /^https?:\/\//i.test(candidateUrl)) {
+    if (imageFetcher) {
+      return imageFetcher(candidateUrl);
+    }
+    const res = await fetch(candidateUrl, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+  if (fileField.startsWith('file://')) {
+    const local = new URL(fileField);
+    if (fs.existsSync(local)) return fs.readFileSync(local);
+  }
+  if (fileField && path.isAbsolute(fileField) && fs.existsSync(fileField)) {
+    return fs.readFileSync(fileField);
+  }
+  return null;
+}
+
 export function createCustomRuleStore({
   guildDataDir,
   onebotWsUrl = '',
@@ -150,15 +201,7 @@ export function createCustomRuleStore({
 } = {}) {
   const rulesFile = path.join(guildDataDir, 'chat-rules.json');
   const mediaDir = path.join(guildDataDir, 'rules-images');
-
-  let onebotHttpOrigin = '';
-  if (onebotWsUrl) {
-    try {
-      const u = new URL(onebotWsUrl);
-      u.protocol = u.protocol === 'wss:' ? 'https:' : 'http:';
-      onebotHttpOrigin = u.origin;
-    } catch {}
-  }
+  const onebotHttpOrigin = toOnebotHttpOrigin(onebotWsUrl);
 
   let cache = { mtimeMs: -1, rules: [] };
 
@@ -209,37 +252,8 @@ export function createCustomRuleStore({
     } catch {}
   }
 
-  async function downloadOneImage(desc) {
-    if (!desc) return null;
-    if (desc.base64) {
-      return Buffer.from(String(desc.base64).replace(/^base64:\/\//, ''), 'base64');
-    }
-    const fileField = String(desc.file || '');
-    if (fileField.startsWith('base64://')) {
-      return Buffer.from(fileField.slice('base64://'.length), 'base64');
-    }
-    const candidateUrl = rewriteProxyOriginIfNeeded(
-      String(desc.url || (fileField.startsWith('http') ? fileField : '')),
-      onebotHttpOrigin,
-    );
-    if (candidateUrl && /^https?:\/\//i.test(candidateUrl)) {
-      if (imageFetcher) {
-        return imageFetcher(candidateUrl);
-      }
-      const res = await fetch(candidateUrl, { signal: AbortSignal.timeout(15000) });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return Buffer.from(await res.arrayBuffer());
-    }
-    if (fileField.startsWith('file://')) {
-      const local = new URL(fileField);
-      if (fs.existsSync(local)) return fs.readFileSync(local);
-    }
-    if (fileField && path.isAbsolute(fileField) && fs.existsSync(fileField)) {
-      return fs.readFileSync(fileField);
-    }
-    return null;
+  function downloadOneImage(desc) {
+    return downloadIncomingImageBuffer(desc, { onebotHttpOrigin, imageFetcher });
   }
 
   async function persistImages(incomingImages = []) {

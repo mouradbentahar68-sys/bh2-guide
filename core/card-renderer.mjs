@@ -176,7 +176,7 @@ export function buildBh2CanvasDefsAndBg(W, H) {
       <line x1="0" y1="0" x2="0" y2="8" stroke="#f2dec0" stroke-width="3.2"/>
     </pattern>
   </defs>
-  <rect width="${W}" height="${H}" rx="18" fill="#fcfbf8"/>
+  <rect width="${W}" height="${H}" fill="#fcfbf8"/>
   <g pointer-events="none">
     ${crosses.join('\n    ')}
     <circle cx="${rx}" cy="${ry}" r="168" fill="none" stroke="#cbe0e8" stroke-width="1.4" opacity="0.55"/>

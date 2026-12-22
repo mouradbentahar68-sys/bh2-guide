@@ -3,7 +3,46 @@
  * 兼容 NapCat / LLOneBot / Lagrange.OneBot / Waylay 等主流 QQ 机器人协议端。
  * 支持收发图片、引用消息取图、群成员变动通知（入群欢迎/退群/踢人）、禁言操作及群管理鉴权。
  */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { isAdminCandidateText, parseRuleCommand } from '../../core/custom-rules.mjs';
+import { isImageSearchTrigger } from '../../core/icon-search.mjs';
+
+const LARGE_PNG_BASE64_THRESHOLD = 355_000; // 约 260KB 以上的本地大图自动转高画质 JPG 瘦身
+
+function shrinkLargePngBase64(b64) {
+  if (
+    process.platform !== 'darwin' ||
+    typeof b64 !== 'string' ||
+    b64.length < LARGE_PNG_BASE64_THRESHOLD ||
+    !b64.startsWith('iVBORw0KGgo')
+  ) {
+    return b64;
+  }
+  const stamp = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const tmpIn = path.join(os.tmpdir(), `bh2-ob-in-${stamp}.png`);
+  const tmpOut = path.join(os.tmpdir(), `bh2-ob-out-${stamp}.jpg`);
+  try {
+    const raw = Buffer.from(b64, 'base64');
+    fs.writeFileSync(tmpIn, raw);
+    execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '88', tmpIn, '--out', tmpOut], {
+      stdio: 'ignore',
+      timeout: 6000,
+    });
+    const jpg = fs.readFileSync(tmpOut);
+    if (jpg.length > 0 && jpg.length < raw.length * 0.85) {
+      return jpg.toString('base64');
+    }
+  } catch {
+    // 转码失败时原样回退
+  } finally {
+    try { fs.rmSync(tmpIn, { force: true }); } catch {}
+    try { fs.rmSync(tmpOut, { force: true }); } catch {}
+  }
+  return b64;
+}
 
 function unescapeCq(str) {
   return String(str || '')
@@ -117,7 +156,7 @@ export function buildOneBotReplySegments(reply) {
 
   const segments = [];
   for (const img of images) {
-    const file = img.base64 ? `base64://${img.base64}` : img.url;
+    const file = img.base64 ? `base64://${shrinkLargePngBase64(img.base64)}` : img.url;
     if (file) {
       segments.push({ type: 'image', data: { file } });
     }
@@ -134,6 +173,11 @@ export function startOneBotAdapter({ assistant, config }) {
   }
 
   const allowedGroups = new Set((config.botAllowedGroups || []).map(String));
+  const delayMinMs = Math.max(0, Number(config.botSendDelayMinMs ?? 900));
+  const delayMaxMs = Math.max(delayMinMs, Number(config.botSendDelayMaxMs ?? 1700));
+  const maxPerMin = Math.max(1, Number(config.botGroupMaxPerMin ?? 10));
+  const MAX_GROUP_QUEUE_BACKLOG = 15;
+
   let reconnectDelay = 2000;
   let closedByUser = false;
   let ws = null;
@@ -142,6 +186,8 @@ export function startOneBotAdapter({ assistant, config }) {
   const pendingRpc = new Map();
   // 本地缓存群成员昵称与群名片（groupId:userId -> { nickname, card }），确保成员退群或被踢后仍能拿到准确昵称
   const memberDirectory = new Map();
+  // 同群外发温和限流队列（groupId -> { queue: Array, running: boolean, sentAt: number[] }）
+  const groupSendState = new Map();
 
   function buildWsUrl() {
     const url = new URL(config.onebotWsUrl);
@@ -178,17 +224,65 @@ export function startOneBotAdapter({ assistant, config }) {
     });
   }
 
-  function sendGroupMessage(groupId, message) {
-    if (!message || !ws || ws.readyState !== WebSocket.OPEN) return;
+  function randomSendDelayMs() {
+    if (delayMaxMs <= 0) return 0;
+    return delayMinMs + Math.floor(Math.random() * (delayMaxMs - delayMinMs + 1));
+  }
+
+  async function drainGroupQueue(gid) {
+    const st = groupSendState.get(gid);
+    if (!st || st.running) return;
+    st.running = true;
     try {
-      ws.send(JSON.stringify({
-        action: 'send_group_msg',
-        params: { group_id: Number(groupId) || groupId, message },
-        echo: `bh2-g-${Date.now()}`,
-      }));
-    } catch (err) {
-      console.error('[OneBot] 发送群消息失败:', err.message);
+      while (st.queue.length > 0 && !closedByUser) {
+        // 1. 拟人随机回复延迟抖动
+        const jitter = randomSendDelayMs();
+        if (jitter > 0) {
+          await new Promise(r => setTimeout(r, jitter));
+        }
+
+        // 2. 同群每分钟最多 maxPerMin 条滑动窗口保护
+        const now = Date.now();
+        st.sentAt = st.sentAt.filter(ts => now - ts < 60_000);
+        if (st.sentAt.length >= maxPerMin) {
+          const waitWindowMs = Math.max(200, 60_050 - (now - st.sentAt[0]));
+          await new Promise(r => setTimeout(r, waitWindowMs));
+          continue;
+        }
+
+        const nextMsg = st.queue.shift();
+        if (!ws || ws.readyState !== WebSocket.OPEN) continue;
+        try {
+          ws.send(JSON.stringify({
+            action: 'send_group_msg',
+            params: { group_id: Number(gid) || gid, message: nextMsg },
+            echo: `bh2-g-${Date.now()}`,
+          }));
+          st.sentAt.push(Date.now());
+        } catch (err) {
+          console.error('[OneBot] 发送群消息失败:', err.message);
+        }
+      }
+    } finally {
+      st.running = false;
     }
+  }
+
+  function sendGroupMessage(groupId, message) {
+    if (!message) return;
+    const gid = String(groupId || '');
+    if (!gid) return;
+    let st = groupSendState.get(gid);
+    if (!st) {
+      st = { queue: [], running: false, sentAt: [] };
+      groupSendState.set(gid, st);
+    }
+    if (st.queue.length >= MAX_GROUP_QUEUE_BACKLOG) {
+      console.warn(`[OneBot] 群 ${gid} 外发队列已满（${MAX_GROUP_QUEUE_BACKLOG}），丢弃溢出消息以防刷屏风控`);
+      return;
+    }
+    st.queue.push(message);
+    drainGroupQueue(gid).catch(() => {});
   }
 
   function rememberMember(groupId, userId, { nickname = '', card = '' } = {}) {
@@ -391,8 +485,9 @@ export function startOneBotAdapter({ assistant, config }) {
       }
 
       if (images.length === 0 && replyMessageId) {
-        const parsedCmd = parseRuleCommand(text.replace(/^[/#]/, '').trim());
-        if (parsedCmd?.action === 'upsert') {
+        const cleanCmd = text.replace(/^[/#]/, '').trim();
+        const parsedCmd = parseRuleCommand(cleanCmd);
+        if (parsedCmd?.action === 'upsert' || isImageSearchTrigger(cleanCmd)) {
           const quotedRes = await callApi('get_msg', { message_id: replyMessageId });
           if (quotedRes.ok && quotedRes.data) {
             const quotedExtracted = extractOneBotMessage(quotedRes.data);
@@ -445,19 +540,19 @@ export function startOneBotAdapter({ assistant, config }) {
       const message = buildOneBotReplySegments(reply);
       if (!message) return;
 
-      const action = isGroup ? 'send_group_msg' : 'send_private_msg';
-      const params = isGroup
-        ? { group_id: payload.group_id, message }
-        : { user_id: payload.user_id, message };
+      if (isGroup) {
+        sendGroupMessage(payload.group_id, message);
+        return;
+      }
 
       try {
         ws.send(JSON.stringify({
-          action,
-          params,
+          action: 'send_private_msg',
+          params: { user_id: payload.user_id, message },
           echo: `bh2-${Date.now()}`,
         }));
       } catch (err) {
-        console.error('[OneBot] 发送消息失败:', err.message);
+        console.error('[OneBot] 发送私聊消息失败:', err.message);
       }
     });
 

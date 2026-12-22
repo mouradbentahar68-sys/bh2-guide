@@ -36,6 +36,8 @@ const LATEST_ONLY = [
 ];
 const REVIEW_RE = /测评|圣痕/;
 const BETA_EQUIP_RE = /(?:先遣服|测试服).*(?:装备|更新|速览|一图流)|beta\d*\s*(?:装备|更新|速览|一图流)/i;
+const CG_POST_RE = /(?:^|[^A-Za-z])CG(?:[^A-Za-z]|$)/i;
+const ART_POST_RE = /立绘更新/;
 
 let cacheDir;
 let listMem = null;
@@ -77,7 +79,7 @@ function summary(entry) {
   };
 }
 
-function buildList(entries, trashEntry = null, betaEntries = []) {
+function buildList(entries, trashEntry = null, { betaEntries = [], cgEntries = [], artEntries = [] } = {}) {
   const posts = entries
     .filter(e => String(e.post.uid) === AUTHOR_UID)
     .sort((a, b) => b.post.created_at - a.post.created_at);
@@ -95,6 +97,12 @@ function buildList(entries, trashEntry = null, betaEntries = []) {
   if (betaEntries.length) {
     sections.push({ key: 'beta', label: '先遣服装备速览', posts: betaEntries.map(summary) });
   }
+  if (cgEntries.length) {
+    sections.push({ key: 'cg', label: '版本CG更新', posts: cgEntries.map(summary) });
+  }
+  if (artEntries.length) {
+    sections.push({ key: 'art', label: '版本立绘更新', posts: artEntries.map(summary) });
+  }
   const reviews = posts.filter(e => REVIEW_RE.test(e.post.subject) && e.post.created_at >= since);
   if (reviews.length) sections.push({ key: 'review', label: '装备测评', posts: reviews.map(summary) });
   const version = tiers[0]?.post.subject.match(/(\d+\.\d+)\s*版本/)?.[1] || '';
@@ -110,10 +118,14 @@ function buildList(entries, trashEntry = null, betaEntries = []) {
 
 export async function getGuideList(force = false) {
   const file = path.join(cacheDir, 'list.json');
-  const hasBeta = doc => !BETA_UID || (doc?.sections || []).some(s => s.key === 'beta');
-  if (!force && listMem && Date.now() - listMem.fetchedAt < LIST_TTL && hasBeta(listMem)) return listMem;
+  const hasRedbeanSections = doc => {
+    if (!BETA_UID) return true;
+    const keys = new Set((doc?.sections || []).map(s => s.key));
+    return keys.has('beta') && keys.has('cg') && keys.has('art');
+  };
+  if (!force && listMem && Date.now() - listMem.fetchedAt < LIST_TTL && hasRedbeanSections(listMem)) return listMem;
   const cached = force ? null : await readCache(file, LIST_TTL);
-  if (cached?.fresh && hasBeta(cached.data)) return (listMem = cached.data);
+  if (cached?.fresh && hasRedbeanSections(cached.data)) return (listMem = cached.data);
   try {
     // 一页 50 帖覆盖一年多，足够找到每类最新一期
     const data = await getJson(`${API}/post/wapi/userPost?uid=${AUTHOR_UID}&size=50`);
@@ -141,17 +153,22 @@ export async function getGuideList(force = false) {
       }
     }
     let betaEntries = [];
+    let cgEntries = [];
+    let artEntries = [];
     if (BETA_UID) {
       try {
-        const betaData = await getJson(`${API}/post/wapi/userPost?uid=${BETA_UID}&size=40`);
-        betaEntries = (betaData.list || [])
-          .filter(e => String(e.post.uid) === BETA_UID && BETA_EQUIP_RE.test(e.post.subject))
+        const betaData = await getJson(`${API}/post/wapi/userPost?uid=${BETA_UID}&size=45`);
+        const own = (betaData.list || [])
+          .filter(e => String(e.post.uid) === BETA_UID)
           .sort((a, b) => b.post.created_at - a.post.created_at);
+        betaEntries = own.filter(e => BETA_EQUIP_RE.test(e.post.subject));
+        cgEntries = own.filter(e => CG_POST_RE.test(e.post.subject));
+        artEntries = own.filter(e => ART_POST_RE.test(e.post.subject));
       } catch (err) {
         console.error('guides beta:', err.message);
       }
     }
-    listMem = buildList(entries, trashEntry, betaEntries);
+    listMem = buildList(entries, trashEntry, { betaEntries, cgEntries, artEntries });
     await writeCache(file, listMem);
     return listMem;
   } catch (err) {

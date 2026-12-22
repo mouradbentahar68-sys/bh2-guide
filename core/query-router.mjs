@@ -3,7 +3,8 @@ import { createKnowledgeStore } from './loader.mjs';
 import { createEquipService } from './equip-service.mjs';
 import { createUpService } from './up-service.mjs';
 import { createGuideService } from './guide-service.mjs';
-import { createCustomRuleStore, parseRuleCommand } from './custom-rules.mjs';
+import { createCustomRuleStore, downloadIncomingImageBuffer, parseRuleCommand } from './custom-rules.mjs';
+import { createIconSearchService, isImageSearchTrigger } from './icon-search.mjs';
 import { createGroupAdminService } from './group-admin.mjs';
 import { createMiyousheService, normalizeConstellation } from './miyoushe-service.mjs';
 import { createSocietyService, parseServerAlias } from './society-service.mjs';
@@ -77,6 +78,7 @@ export function createAssistant(options = {}) {
     fetchImpl: options.societyFetch,
   });
   const equipService = createEquipService({ store });
+  const iconSearchService = createIconSearchService({ root, equipService });
   const upService = options.upService || createUpService({
     root,
     equipService,
@@ -115,6 +117,8 @@ export function createAssistant(options = {}) {
       '· 水瓶配装 / 处女配装 … —— 12 星灵配装图（发「配装表」看列表）',
       '· 节奏榜 / 使魔link / 割草搭配 / 祈愿解析 / 垃圾屋 / 最新测评',
       '· 查询13.5 / 先遣服     —— 按版本号查测试服装备更新一图流',
+      '· cg / 立绘更新 / 13.4立绘 —— 查最新登录CG与版本立绘更新',
+      '· 识图（附图或引用图片）—— 截图以图搜装备并出图鉴卡',
       '· 装备卡 <全名>         —— 按全名直出装备图鉴卡（含觉醒立绘）',
       '· 查询装备 / 装备查询   —— 支持多词组合搜（如：查询装备 角色系 喷雾 希露）',
       '· 查询up <装备名>       —— 查神器与使魔历史祈愿 UP 时间',
@@ -224,6 +228,47 @@ export function createAssistant(options = {}) {
     }
 
     return normalizeReply(`未找到与「${keyword}」匹配的装备。`);
+  }
+
+  async function handleImageSearch(context) {
+    const incoming = Array.isArray(context.images) ? context.images : [];
+    if (incoming.length === 0) {
+      return normalizeReply('请附带装备图标截图发送「识图」，或引用回复群内图片发送「识图」（尽量单独截取单个装备图标）。');
+    }
+    let buf = null;
+    try {
+      buf = await downloadIncomingImageBuffer(incoming[0], {
+        onebotWsUrl: options.onebotWsUrl ?? cfg.onebotWsUrl,
+        imageFetcher: options.imageFetcher,
+      });
+    } catch (err) {
+      return normalizeReply(`读取图片失败（${err.message || '网络异常'}），请重新发送截图再试。`);
+    }
+    if (!buf) {
+      return normalizeReply('未能读取到图片内容，请直接附带装备图标截图发送「识图」。');
+    }
+
+    const res = iconSearchService.searchByImageBuffer(buf, { limit: 8 });
+    if (!res.ok) {
+      if (res.reason === 'no_index') {
+        return normalizeReply('本地尚未准备装备图标索引，请先在服务端执行 npm run update 拉取图标数据。');
+      }
+      if (res.reason === 'too_wide') {
+        return normalizeReply('截图长宽比过大，请尽量单独框选正方形装备图标后再试。');
+      }
+      return normalizeReply('未能识别出对应装备，请尽量单独截取清晰的装备图标后再试。');
+    }
+
+    if (res.confidentSingle) {
+      pendingSelections.delete(sessionKeyOf(context));
+      return normalizeReply(await equipService.renderDetailReply(res.matches[0].item));
+    }
+
+    const cands = res.matches.map(m => m.item);
+    saveSelectionSession(cands, context);
+    return normalizeReply(
+      equipService.renderCandidateListReply(cands, { headerTitle: '以图搜装备 · 匹配候选' }),
+    );
   }
 
   function handleGroupAdminAndTools(rawBody, t, context) {
@@ -765,6 +810,10 @@ export function createAssistant(options = {}) {
       return normalizeReply(await upService.queryUpHistory(upMatch[1]));
     }
 
+    if (isImageSearchTrigger(t)) {
+      return handleImageSearch(context);
+    }
+
     // 7. 关键词包含匹配规则
     const keywordChatHit = customRules.matchKeyword(context.groupId, t);
     if (keywordChatHit) {
@@ -797,6 +846,24 @@ export function createAssistant(options = {}) {
       t.match(/^(\d{1,2}\.\d{1,2}(?:\s*(?:beta|b)\s*\d+)?)\s*(?:测试服|先遣服)(?:\s*(?:速览|一图流))?$/i);
     if (betaMatch) {
       return normalizeReply(await guideService.formatBetaReply((betaMatch[1] || '').trim()));
+    }
+    if (/^(?:cg|登录\s*cg|最新\s*cg|最新登录\s*cg)$/i.test(t)) {
+      return normalizeReply(await guideService.formatArtworkReply('cg', '', { loginOnly: true }));
+    }
+    const cgVerMatch =
+      t.match(/^(?:查询\s*cg|剧情\s*cg|cg\s*更新)(?:\s*(\d{1,2}\.\d{1,2}))?$/i) ||
+      t.match(/^(?:查询)?\s*(\d{1,2}\.\d{1,2})\s*(?:版本)?\s*cg(?:更新)?$/i);
+    if (cgVerMatch) {
+      return normalizeReply(await guideService.formatArtworkReply('cg', (cgVerMatch[1] || '').trim()));
+    }
+    if (/^(?:立绘更新|最新立绘|新立绘|查询立绘)$/.test(t)) {
+      return normalizeReply(await guideService.formatArtworkReply('art', ''));
+    }
+    const artVerMatch = t.match(
+      /^(?:查询)?\s*((?:先遣服|测试服)(?:\s*\d{1,2}\.\d{1,2})?(?:\s*beta\d*)?|\d{1,2}\.\d{1,2}(?:\s*(?:先遣服|测试服|beta\d*))?)\s*(?:版本)?\s*立绘(?:更新)?$/i,
+    );
+    if (artVerMatch) {
+      return normalizeReply(await guideService.formatArtworkReply('art', (artVerMatch[1] || '').trim()));
     }
 
     // 9. 12 星灵配装图
